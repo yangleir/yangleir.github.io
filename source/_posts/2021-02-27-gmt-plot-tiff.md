@@ -2,25 +2,25 @@
 title: gmt 绘制遥感TIFF影像
 date: 2021-02-27 07:36:17
 updated: 2024-06-10 23:18:25
-slug: gmt-plot-tiff
 permalink: 2021/02/27/gmt-plot-tiff/
 tags:
   - gmt
 ---
+
 ## 绘制前的处理
 
 卫星遥感影像一般是Geotif格式，UTM笛卡尔数学投影，灰度值一般是Float32类型，而GMT不支持Float32类型，此外高分影像分辨率可到m级，绘图所占存储非常大。所以需要做的是
 
 - 将Float32转为Byte格式。
-- 将影像降低分辨率  
+- 将影像降低分辨率
   如果整幅区域过大，则还需要裁剪出目标区域:
-- 裁剪影像  
+- 裁剪影像
   如果不希望绘图使用UTM坐标，而偏向于使用WGS-84椭球经纬度，则进行坐标转换
 - 坐标转换
 
 上述预处理完全使用GMT内置的gdal工具包。如果因版本问题，GMT不带有gdal，则手动下载gdal即可。GDAL在window和linux通用，使用方法：
 
-```angelscript
+```
 # Prepare
 # 1-Transform from UTM to WGS-84 latitude/longitude
 gdalwarp -t_srs EPSG:4326 name.tif name_wgs.tif
@@ -38,7 +38,7 @@ gdalwarp -t_srs EPSG:4326 -te 115.8152 35.4555 116.0756 35.7101 name.tif name_ou
 
 完成预处理后，添加真彩色的绘图仅需一行：
 
-```nginx
+```
 gmt grdimage area_cal_low_byte.tif+b2,1,0 -J$J -R$R -K -O >> $PS
 ```
 
@@ -48,7 +48,7 @@ gmt grdimage area_cal_low_byte.tif+b2,1,0 -J$J -R$R -K -O >> $PS
 
 有时候（审稿人）可能要求在地图上加一个图片表达，图片没有坐标，可通过相对位置插入：
 
-```angelscript
+```
 gmt psimage gnss2.jpg -Dx0.2/0.1+w1.5c -O -K >> $PS
 ```
 
@@ -56,7 +56,7 @@ gmt psimage gnss2.jpg -Dx0.2/0.1+w1.5c -O -K >> $PS
 
 在大比例尺的地图上添加一个小比例尺的位置指示地图是常用做法，也很简单：
 
-```angelscript
+```
 gmt pscoast -Rg -JG120/41/1c  -Dc -A5000 -Gpink -Swhite  -O -X2.5c -Y2.1c -K >>$PS
 echo  120:26:30 36:02:57 | gmt psxy -Sa0.1c -Gred -R -J -O  >> $PS
 ```
@@ -71,7 +71,7 @@ echo  120:26:30 36:02:57 | gmt psxy -Sa0.1c -Gred -R -J -O  >> $PS
 
 ## 全部代码
 
-```angelscript
+```
 #!/bin/bash
 
 R=120:22/120:33/35:57/36:05

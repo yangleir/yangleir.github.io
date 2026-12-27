@@ -2,11 +2,11 @@
 title: FIO海洋模式的云计算
 date: 2022-09-26 20:15:13
 updated: 2024-06-10 23:18:25
-slug: pangeo-fio
 permalink: 2022/09/26/pangeo-fio/
 tags:
   - pangeo
 ---
+
 将全球海洋模式数据存储于云端，并进行云计算是一项几乎不可能的任务。当前全球高分辨率模式数据的空间分辨率可到1/48°，时间分辨率为1小时，考虑深度分层，其数据量可以说是非常巨大，如一年LLC4320数据接近3P。
 
 当前气象海洋云计算的先驱Pangeo已转码了ECCOv4r3低分模式全水深数据和LLC4320高分模式的表层数据，这两种模式均为全球海洋模式。近期，为推动云计算和开放共享，Pangeo物理海洋小组转码了8组海洋模式数据，并存储于云端，和Pangeo云计算无缝衔接。这其中包括FIO-COM海洋模式（First Institute of Oceanography Coupled Ocean Model)。这一批模式数据，主要集中在4个SWOT高度计定标对比区，具有丰富的亚中尺度信号，是研究海洋动力学的优秀数据集合。
@@ -27,7 +27,7 @@ tags:
 
 8套海洋模式数据的元数据已经被归档，注意文件夹中有一个`catalog.yaml`文件，里面保存模式信息，如
 
-```less
+```
 FIO-COM32:
   description: FIO-COM32
   parameters: # User parameters
@@ -56,12 +56,12 @@ FIO-COM32:
         endpoint_url: 'https://ncsa.osn.xsede.org'
 ```
 
-这些信息给出了云端的FIO模式数据描述，比如共有四个区域（参考论文图片1），数据集中在春秋季节，数据时间采样主要为一小时。  
+这些信息给出了云端的FIO模式数据描述，比如共有四个区域（参考论文图片1），数据集中在春秋季节，数据时间采样主要为一小时。
 ![](/images/po1.png)
 
 因为数据稍微复杂，作者编写了validate_catalog模块，可以实现快速读取：
 
-```angelscript
+```
 from validate_catalog import all_params
 params_dict, cat = all_params()
 params_dict.keys()
@@ -75,7 +75,7 @@ params_dict.keys()
 
 读取FIO模式：
 
-```markdown
+```
 item = "FIO-COM32"
 params = params_dict[item][0]
 print(item, params)
@@ -87,7 +87,7 @@ print(item, params)
 
 将数据通过lazy模式读入，这批数据时间是2018-2-1至2018-5-1，参数包含海表温盐流和SSH：
 
-```markdown
+```
 %%time
 print(item, params)
 ds = cat[item](**params).to_dask()
@@ -113,7 +113,7 @@ ds.usurf.sel(time='2018-05-01T10:00:00.000000000').plot(size=10)
 
 下面算一算春季这块海域的平均动能，云计算耗时仅2s：
 
-```angelscript
+```
 %%time
 EKE = 0.5*(ds.usurf**2 + ds.usurf**2).mean('time')
 EKE.load()
@@ -129,7 +129,7 @@ meanSSH.load()
 
 绘图：
 
-```routeros
+```
 import matplotlib.pyplot as plt
 import numpy as np
 plt.figure(figsize=(8,5))
@@ -143,7 +143,7 @@ meanSSH.plot.contour(levels=30, linewidths=0.75)
 
 通过温度场，分析这里的锋面（fronts）。主要使用滤波技巧，首先滑动平均，然后减去这个空间平均场，得到亚中尺度的温度变化信息：
 
-```routeros
+```
 lwindow = 40
 sst_ls = (ds.surface_temp.rolling(yt_ocean=lwindow, center=True).mean()
                    ).rolling(xt_ocean=lwindow, center=True).mean();
@@ -152,7 +152,7 @@ sst_ss = ds.surface_temp - sst_ls
 
 绘图对比，可见湾流特征清晰，锋面信息丰富，里面蕴含的科学还等待您的挖掘：
 
-```routeros
+```
 plt.figure(figsize=(14,4))
 plt.subplot(131)
 ds.surface_temp.isel(time=0).plot(vmin=-1, vmax=30, cmap='RdBu_r')

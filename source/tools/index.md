@@ -1,9 +1,10 @@
 ---
 title: Tools
-date: 2020-01-04 13:58:24
-type: page
+date: 2020-01-04 21:58:24
+updated: 2021-10-05 20:38:10
 comments: true
 ---
+
 ## 内容
 
 - 对于科学研究有用的小工具
@@ -15,7 +16,7 @@ comments: true
 - 通用绘图工具 [GMT](https://github.com/GenericMappingTools/gmt)，[主页](http://gmt.soest.hawaii.edu/)，[论坛](https://forum.generic-mapping-tools.org/)
 - 文档格式转换 [Pandocs](https://github.com/jgm/pandoc)，[主页](https://www.pandoc.org/)。
 - 坐标转换工具 [Proj](https://github.com/OSGeo/PROJ)，[主页](https://proj.org/)
-- [GDAL](https://github.com/OSGeo/gdal)，[主页](https://gdal.org/)
+- [GDAL](https://github.com/OSGeo/gdal)，[主页](https://gdal.org/) 
 - [GEOS](https://github.com/libgeos/geos)，[主页](https://trac.osgeo.org/geos)
 - 多波束数据处理开源软件 [MB-System](https://github.com/dwcaress/MB-System)
 - 论文撰写[latex](https://www.latex-project.org/)
@@ -27,7 +28,7 @@ comments: true
 - [git](https://git-scm.com/)
 - [github](https://github.com)
 - matlab 找峰值[peakdet](http://billauer.co.il/peakdet.html)
-- 海洋大数据分析工具包jlab,Time Series Analysis: Theory and Practice课程[Lilly](http://www.jmlilly.net/course.html)。Lilly是个男子~~@^@~~
+- 海洋大数据分析工具包jlab,Time Series Analysis: Theory and Practice课程[Lilly](http://www.jmlilly.net/course.html)。Lilly是个男子<del>@^@</del>
 - 下载工具[aria2](https://aria2.github.io/)，可以批量下载数据（方便下载Sentinel数据下载）
 - Latex公式拍照识别[Mathpix Snip](https://mathpix.com/)(试用后收费)
 - 文献分析[citespace](http://cluster.cis.drexel.edu/~cchen/citespace/)
@@ -67,8 +68,10 @@ comments: true
 
 略
 
-- gbv2: https://www.gbv2.com
+<!-- 
+- gbv2: https://www.gbv2.com 
 - Clash: https://github.com/Dreamacro/clash， Window比较好用
 - qv2ray: https://qv2ray.net/getting-started/ ，可用于Linux
 - 订阅转换： https://acl4ssr-sub.github.io/ ，有时候文件需要在这里更新一下。
 - [lantern](https://github.com/getlantern/lantern),由于无法说明的原因，当无法使用时，尝试更新最新版。
+ -->

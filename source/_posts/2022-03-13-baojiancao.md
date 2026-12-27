@@ -1,12 +1,12 @@
 ---
-title: 重磅：海平面变化和保健操运动的统一
+title: "重磅：海平面变化和保健操运动的统一"
 date: 2022-03-13 12:27:44
 updated: 2024-06-10 23:18:25
-slug: baojiancao
 permalink: 2022/03/13/baojiancao/
 tags:
   - 学术不端
 ---
+
 ## 背景
 
 看似无关的运动形式，却隐藏着深刻的内在联系。地球科学和体育运动的内在相互作用看似荒诞，实际上触及了宇宙的本质定律热力学定律。热力学定律是宇宙的最根本定律，一些定律都能被重写，但是热力学定律不能。海水的运动和人类最简单的保健操运动之间存在的一个看不见的能量跃变，我国学者可以从优雅的保健操这一孤立的人类微观运动，一下子跳跃到伟大的能量守恒定律上，背后正是有着深刻的哲学思想和审美判断。当作者看到中小学学生的普通保健操能量形式和海洋能量形式相关转化时，一定和看到了从未见过的美丽景色一样，让他感动的泪流满面。原来最深刻的守恒定律存在于最简单和最复杂的事情中，这就好像牛顿发现苹果和月亮的支配力属于一个体系一样。
@@ -29,6 +29,6 @@ tags:
 
 ### 批评文章
 
-<https://www.nature.com/articles/d41586-021-03035-y>  
-<https://retractionwatch.com/2021/09/28/springer-nature-slaps-more-than-400-papers-with-expressions-of-concern-all-at-once/>  
+<https://www.nature.com/articles/d41586-021-03035-y>
+<https://retractionwatch.com/2021/09/28/springer-nature-slaps-more-than-400-papers-with-expressions-of-concern-all-at-once/>
 <https://xswyh.cug.edu.cn/info/1051/3514.htm>

@@ -2,16 +2,16 @@
 title: 分享一篇多波束应用《Nature》论文
 date: 2021-04-10 10:55:35
 updated: 2024-06-10 23:18:25
-slug: Science-paper
 permalink: 2021/04/10/Science-paper/
 tags:
   - 遥感
 ---
+
 近期，在《Nature》刊登了一篇洋中脊转换断层方面的研究论文，其数据为开放共享的多波束测深数据，来源于大家常用的美国NGDC数据库、日本DARWIN数据库和德国海洋水文局BSH数据库，采用的多波束处理软件是开源的MB system，数据展示采用通用绘图工具GMT，动力学分析工具采用地球动力学开源社区程序ASPECT (advanced solver for problems in Earth’s convection)。
 
 国际公开的多波束数据、开源的MB多波束数据处理软件和GMT通用数据处理和绘图工具是所有人都可以获取的数据和代码资源，数据和代码的完全共享无疑促进了科学发展，一方面世界范围的科学分析大大增加了数据价值，另一方面共享数据和代码也成就了那些孜孜不倦的科学探路者。
 
-![](/images/nature1.png)  
+![](/images/nature1.png)
 ![](/images/nature2.png)
 
 > [1]GREVEMEYER I, RÜPKE L H, MORGAN J P, 等. Extensional Tectonics and Two-Stage Crustal Accretion at Oceanic Transform Faults: 7850[J]. Nature, 2021, 591(7850): 402–407. DOI:10.1038/s41586-021-03278-9.

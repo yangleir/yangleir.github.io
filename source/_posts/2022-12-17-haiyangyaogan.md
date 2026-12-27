@@ -2,11 +2,11 @@
 title: NSFC-海洋遥感资助项目回顾和热点分析(基于2015-2020年项目统计)
 date: 2022-12-17 21:38:59
 updated: 2024-06-10 23:18:25
-slug: haiyangyaogan
 permalink: 2022/12/17/haiyangyaogan/
 tags:
   - 自然科学基金
 ---
+
 ## 数量、类型和经费
 
 ## 单位

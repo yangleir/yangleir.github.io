@@ -2,7 +2,6 @@
 title: wavenumber的模拟计算
 date: 2020-02-15 22:01:51
 updated: 2024-06-10 23:18:25
-slug: wavenumber
 permalink: 2020/02/15/wavenumber/
 tags:
   - GMT
@@ -10,6 +9,7 @@ tags:
   - 傅里叶变换
   - grdfft
 ---
+
 在物理海洋学中有一个常用的量叫做wavenumber，翻译为波数，其频谱叫做波数谱。一般来说，遥感和测绘学科中对波数谱较为陌生，大家使用最多的时间相关的频率谱，而波数谱是空间谱。海洋学中定点观测（如浮标）获得的数据一般是时间序列，可以计算频率谱，而卫星（如高度计）得到的是沿轨数据，属于空间域，卫星数据可以用于计算波数谱。本文简单对此介绍，并使用GMT和MATLAB做简单的模拟，以求两种维度的谱概念清晰易懂。
 
 ## wavenumber是什么？和frequency是什么关系？
@@ -36,11 +36,11 @@ tags:
 
 参数设置：
 
-- 网格维度为1600*801，间隔为0.3m。
+- 网格维度为1600\*801，间隔为0.3m。
 - 波长为50m和10m的叠加。
 - 加入了白噪声。
 
-```matlab
+```
 % test NetCDF write
 % Author: Yang Lei,2020-04-19,Qingdao. Email:leiyang@fio.org.cn
 clear all;
@@ -102,7 +102,7 @@ ncdisp('test_simulate.nc');
 
 ### 利用GMT的grdfft进行二维FFT分析，得到波数谱。
 
-```nginx
+```
 #!/bin/bash
 gmt gmtset MAP_GRID_PEN_PRIMARY	= 0.1p,0/0/0,2_1_0.25_1:0
 
@@ -146,7 +146,7 @@ rm gmt.* jizai.* *.cpt *.d *.nc
 
 结果计算得到三个方向的波长和径向传播角度：
 
-```angelscript
+```
 61.478424015 10.2464040025 10.2464040025
 9.46232220803
 ```
@@ -155,7 +155,7 @@ rm gmt.* jizai.* *.cpt *.d *.nc
 
 ### PLOT grid
 
-```bash
+```
 #!/usr/bin/env bash
 	
 data=test_files.nc
@@ -176,6 +176,6 @@ gmt psconvert mss.ps -A -P -Tg
 
 - 如果matlab中的XY属性给的随意，写成了longitude，latitude，而实际上是笛卡尔坐标，则GMT在识别的时候仍旧认为是经纬度，因此不能大于360或者90。所以在写nc文件的时候要注意属性名称。
 - kx和ky的计算分别使用-Ex和-Ey.
-- 默认的计算方向是the radial direction
+- 默认的计算方向是the radial direction 
 - 波的传播方向可以通过kx和ky的波长计算，atan(ky/kx)。
 - 波的径向传播方向只能通过径向的FFT计算，不可以简单的相加kx和ky。

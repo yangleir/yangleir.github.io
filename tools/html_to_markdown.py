@@ -1,461 +1,532 @@
 #!/usr/bin/env python3
-"""Reverse-convert compiled Hexo/NexT HTML posts & pages into Markdown sources."""
+"""Reverse-convert compiled Hexo/NexT HTML posts & pages into Markdown sources.
+
+Usage:
+    python3 tools/html_to_markdown.py /path/to/compiled/site
+
+Requires: pip install beautifulsoup4
+"""
 
 from __future__ import annotations
 
 import argparse
 import html as html_lib
+import json
 import re
 import shutil
 import sys
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import unquote
 
-from bs4 import BeautifulSoup, NavigableString, Tag
-from markdownify import MarkdownConverter
+from bs4 import BeautifulSoup, Comment, NavigableString, Tag
 
-MASTER = Path("/tmp/master-site")
-ROOT = Path("/workspace")
-POSTS_OUT = ROOT / "source" / "_posts"
+ROOT = Path(__file__).resolve().parent.parent
+TZ = timezone(timedelta(hours=8))
 PAGES = ("about", "calendar", "tools")
+TAXONOMY_PAGES = {"tags": "tags", "categories": "categories"}
 
-# highlight.js sometimes invents odd language names; keep common ones, else plain.
-LANG_ALIASES = {
-    "bash": "bash",
-    "sh": "bash",
-    "shell": "bash",
-    "zsh": "bash",
-    "python": "python",
-    "py": "python",
-    "js": "javascript",
-    "javascript": "javascript",
-    "ts": "typescript",
-    "typescript": "typescript",
-    "json": "json",
-    "yaml": "yaml",
-    "yml": "yaml",
-    "xml": "xml",
-    "html": "html",
-    "css": "css",
-    "scss": "scss",
-    "less": "less",
-    "c": "c",
-    "cpp": "cpp",
-    "c++": "cpp",
-    "matlab": "matlab",
-    "r": "r",
-    "ruby": "ruby",
-    "go": "go",
-    "rust": "rust",
-    "java": "java",
-    "sql": "sql",
-    "dockerfile": "dockerfile",
-    "makefile": "makefile",
-    "markdown": "markdown",
-    "md": "markdown",
-    "plaintext": "",
-    "text": "",
-    "plain": "",
+BLOCK_TAGS = {
+    "p", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "blockquote",
+    "figure", "table", "pre", "hr", "center", "iframe", "div",
 }
+ASCII_PUNCT = set("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~")
 
 
-def decode_entities(text: str) -> str:
-    return html_lib.unescape(text)
+def parse_datetime(value: str) -> str:
+    d = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    return d.astimezone(TZ).strftime("%Y-%m-%d %H:%M:%S")
 
 
-def extract_code_from_figure(fig: Tag) -> tuple[str, str]:
-    classes = fig.get("class") or []
-    lang = ""
-    for c in classes:
-        if c != "highlight":
-            lang = c
-            break
-    lang = LANG_ALIASES.get(lang.lower(), lang if lang.isalpha() and len(lang) <= 12 else "")
+def yaml_str(value: str) -> str:
+    plain = re.fullmatch(r"[^\W\d_][\w .()（）《》、，·/\-]*", value) and value == value.strip()
+    if plain and value.lower() not in {"true", "false", "yes", "no", "on", "off", "null", "y", "n"}:
+        return value
+    return json.dumps(value, ensure_ascii=False)
 
-    code_td = fig.select_one("td.code")
-    if code_td:
-        lines = []
-        for line in code_td.select("span.line"):
-            lines.append(line.get_text("", strip=False))
-        if not lines:
-            pre = code_td.find("pre")
-            text = pre.get_text("\n") if pre else code_td.get_text("\n")
+
+def attr_str(tag: Tag) -> str:
+    out = []
+    for k, v in tag.attrs.items():
+        if isinstance(v, list):
+            v = " ".join(v)
+        if v == "" and k in ("controls", "allowfullscreen", "disabled", "checked"):
+            out.append(k)
         else:
-            text = "\n".join(lines)
-    else:
-        pre = fig.find("pre")
-        text = pre.get_text("\n") if pre else fig.get_text("\n")
-
-    # Drop trailing blank line artifacts
-    text = text.replace("\u00a0", " ")
-    text = re.sub(r"\n+$", "", text)
-    return lang, decode_entities(text)
+            out.append(f'{k}="{html_lib.escape(v, quote=True)}"')
+    return (" " + " ".join(out)) if out else ""
 
 
-def preprocess_post_body(soup: BeautifulSoup) -> None:
-    """Mutate soup body: replace NexT artifacts with markdown-friendly nodes."""
-    # Remove headerlink anchors inside headings
-    for a in soup.select("a.headerlink"):
-        a.decompose()
-
-    # Convert figure.highlight to <pre><code class="language-xxx">
-    for fig in list(soup.select("figure.highlight")):
-        lang, code = extract_code_from_figure(fig)
-        pre = soup.new_tag("pre")
-        code_tag = soup.new_tag("code")
-        if lang:
-            code_tag["class"] = [f"language-{lang}"]
-        code_tag.string = code
-        pre.append(code_tag)
-        fig.replace_with(pre)
-
-    # Convert <a id="more"></a> to a marker comment for hexo
-    for more in list(soup.select("a#more")):
-        more.replace_with(NavigableString("\n<!-- more -->\n"))
-
-    # Remove empty paragraphs that only contain whitespace
-    for p in list(soup.find_all("p")):
-        if not p.get_text(strip=True) and not p.find("img"):
-            p.decompose()
+def raw_html(node) -> str:
+    if isinstance(node, Comment):
+        return f"<!--{node}-->"
+    if isinstance(node, NavigableString):
+        return html_lib.escape(str(node), quote=False)
+    name = node.name
+    start = f"<{name}{attr_str(node)}>"
+    if name in ("br", "img", "source", "hr", "input"):
+        return start
+    return start + "".join(raw_html(c) for c in node.children) + f"</{name}>"
 
 
-class HexoMarkdownConverter(MarkdownConverter):
-    """markdownify tweaks for blog content."""
-
-    def convert_pre(self, el, text, parent_tags=None, **kwargs):
-        code = el.find("code")
-        lang = ""
-        if code and code.has_attr("class"):
-            for c in code["class"]:
-                if c.startswith("language-"):
-                    lang = c[len("language-") :]
-                    break
-        body = code.get_text() if code else el.get_text()
-        body = body.replace("\r\n", "\n").rstrip("\n")
-        return f"\n\n```{lang}\n{body}\n```\n\n"
-
-    def convert_img(self, el, text, parent_tags=None, **kwargs):
-        alt = el.get("alt", "") or ""
-        src = el.get("src", "") or ""
-        title = el.get("title")
-        if title:
-            return f'![{alt}]({src} "{title}")'
-        return f"![{alt}]({src})"
-
-    def convert_iframe(self, el, text, parent_tags=None, **kwargs):
-        # Keep calendar etc. as raw HTML
-        return "\n\n" + str(el) + "\n\n"
+def fix_asset(url: str, site: Path) -> str:
+    m = re.match(r"^(?:\./|\.\./)+images/(.+)$", url)
+    if m and (site / "images" / unquote(m.group(1))).exists():
+        return "/images/" + m.group(1)
+    return url
 
 
-def html_fragment_to_markdown(fragment: str) -> str:
-    soup = BeautifulSoup(fragment, "lxml")
-    # lxml wraps in html/body
-    body = soup.body if soup.body else soup
-    preprocess_post_body(body)
-    md = HexoMarkdownConverter(
-        heading_style="ATX",
-        bullets="-",
-        code_language="",
-        strip=["script", "style"],
-        escape_asterisks=False,
-        escape_underscores=False,
-    ).convert(str(body))
-    md = md.replace("\r\n", "\n")
-    # Normalize excessive blank lines
-    md = re.sub(r"\n{3,}", "\n\n", md).strip() + "\n"
-    # Keep hexo more tag tidy
-    md = re.sub(r"\n*<!-- more -->\n*", "\n\n<!-- more -->\n\n", md)
-    return md
+def md_url(url: str) -> str:
+    if url.startswith("/images/"):
+        decoded = unquote(url)
+        if not re.search(r"[\s()<>]", decoded):
+            url = decoded
+    if re.search(r"[\s()<>]", url):
+        return "<" + url.replace("<", "%3C").replace(">", "%3E") + ">"
+    return url
 
 
-def yaml_escape(value: str) -> str:
-    if value is None:
-        return '""'
-    if re.search(r'[:#\[\]\{\},&*!|>\'"%@`]|^\s|\s$', value) or "\n" in value:
-        return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
-    return value
+class Converter:
+    def __init__(self, site: Path, math: bool = False):
+        self.site = site
+        self.math = math
 
-
-def format_list(items: list[str]) -> str:
-    if not items:
-        return ""
-    return "\n" + "\n".join(f"  - {yaml_escape(i)}" for i in items)
-
-
-def parse_datetime(dt: str) -> str:
-    """Normalize to 'YYYY-MM-DD HH:MM:SS' local-ish string for Hexo."""
-    if not dt:
-        return ""
-    # 2019-12-29T14:33:59+08:00 or 2020-01-04T13:58:24.000Z
-    dt = dt.strip()
-    try:
-        if dt.endswith("Z"):
-            d = datetime.fromisoformat(dt.replace("Z", "+00:00"))
-        else:
-            d = datetime.fromisoformat(dt)
-        # Keep wall-clock as displayed in +08:00 when present
-        return d.strftime("%Y-%m-%d %H:%M:%S")
-    except Exception:
-        return dt[:19].replace("T", " ")
-
-
-def extract_post_meta(html: str, path: Path) -> dict:
-    soup = BeautifulSoup(html, "lxml")
-
-    # Title: prefer post-title text
-    title_el = soup.select_one("h1.post-title, h1.article-title")
-    if title_el:
-        title = title_el.get_text(strip=True)
-    else:
-        t = soup.title.get_text(strip=True) if soup.title else path.parent.name
-        title = re.sub(r"\s*\|\s*学习笔记\s*$", "", t)
-
-    time_el = soup.select_one(
-        'time[itemprop="dateCreated datePublished"], time[itemprop="dateCreated"], time.post-meta-date-created'
-    )
-    date = ""
-    if time_el and time_el.get("datetime"):
-        date = parse_datetime(time_el["datetime"])
-    else:
-        # Fallback from path /YYYY/MM/DD/slug/
-        parts = path.parts
-        try:
-            i = next(i for i, p in enumerate(parts) if re.fullmatch(r"20\d{2}", p))
-            date = f"{parts[i]}-{parts[i+1]}-{parts[i+2]} 00:00:00"
-        except Exception:
-            date = "1970-01-01 00:00:00"
-
-    updated = ""
-    upd_el = soup.select_one('time[itemprop="dateModified"], time.post-meta-date-modified')
-    if upd_el and upd_el.get("datetime"):
-        updated = parse_datetime(upd_el["datetime"])
-    else:
-        upd = soup.select_one('meta[property="article:modified_time"]')
-        if upd and upd.get("content"):
-            updated = parse_datetime(upd["content"])
-
-    categories = []
-    # Only article post-meta (avoid sidebar "分类" site-state links)
-    for a in soup.select('.post-meta a[rel="index"], .post-meta a[href*="/categories/"]'):
-        href = a.get("href", "")
-        if "/categories/" not in href:
-            continue
-        name_el = a.select_one('[itemprop="name"]')
-        text = (name_el.get_text(strip=True) if name_el else a.get_text(strip=True)) or unquote(
-            href.rstrip("/").split("/")[-1]
+    # ---------- text ----------
+    def text(self, s: str) -> str:
+        if not self.math:
+            return self.escape(s)
+        pattern = re.compile(
+            r"\$\$.*?\$\$|\\begin\{([a-zA-Z*]+)\}.*?\\end\{\1\}|\$[^$\n]+?\$", re.S
         )
-        if text and text not in categories:
-            categories.append(text)
+        out, pos = [], 0
+        for m in pattern.finditer(s):
+            out.append(self.escape(s[pos:m.start()]))
+            out.append(m.group(0))
+            pos = m.end()
+        out.append(self.escape(s[pos:]))
+        return "".join(out)
 
-    tags = []
-    # Only footer post-tags; NexT renders them as "# Name"
-    for a in soup.select(".post-tags a[rel='tag'], .post-tags a[href*='/tags/']"):
-        text = a.get_text(strip=True)
-        text = re.sub(r"^#\s*", "", text)
-        if not text:
-            href = a.get("href", "")
-            text = unquote(href.rstrip("/").split("/")[-1]).replace("-", " ")
-        if text and text not in tags:
-            tags.append(text)
+    def escape(self, s: str) -> str:
+        out = []
+        n = len(s)
+        for i, ch in enumerate(s):
+            prev = s[i - 1] if i else ""
+            nxt = s[i + 1] if i + 1 < n else ""
+            if ch == "\\":
+                out.append("\\\\" if (nxt in ASCII_PUNCT or nxt == "") else "\\")
+            elif ch in "*`":
+                out.append("\\" + ch)
+            elif ch == "_":
+                if prev.isalnum() and nxt.isalnum():
+                    out.append(ch)
+                else:
+                    out.append("\\_")
+            elif ch == "[":
+                close = s.find("]", i + 1)
+                after = s[close + 1:close + 2] if close >= 0 else ""
+                risky = close < 0 or after in ("(", "[", ":") or "\n" in s[i:close] or "[" in s[i + 1:close]
+                out.append("\\[" if risky else "[")
+            elif ch == "]":
+                out.append("\\]" if nxt in ("(", "[", ":") else "]")
+            elif ch == "<":
+                out.append("\\<" if re.match(r"[A-Za-z/!?]", nxt) else "<")
+            elif ch == "&":
+                out.append("&amp;" if re.match(r"#?\w+;", s[i + 1:]) else "&")
+            elif ch == "~":
+                out.append("\\~" if prev == "~" or nxt == "~" else "~")
+            elif ch == "$" and self.math:
+                out.append(ch)
+            else:
+                out.append(ch)
+        res = "".join(out)
+        return res.replace("{{", "&#123;&#123;").replace("{%", "&#123;%").replace("{#", "&#123;#")
 
-    body_el = soup.select_one('div.post-body[itemprop="articleBody"], div.post-body')
-    if not body_el:
-        raise ValueError(f"No post-body in {path}")
+    def line_starts(self, s: str) -> str:
+        lines = []
+        for line in s.split("\n"):
+            stripped = line.lstrip(" ")
+            lead = line[: len(line) - len(stripped)]
+            if stripped.startswith("<source"):
+                lines.append(line)
+                continue
+            if len(lead) >= 4:
+                lead = "&#32;" * len(lead)
+            if re.match(r"#{1,6}(\s|$)", stripped) or stripped.startswith(">"):
+                stripped = "\\" + stripped
+            elif re.match(r"[-+*](\s|$)", stripped) or re.fullmatch(r"[-=_*\s]{3,}", stripped) or re.fullmatch(r"=+|-+", stripped):
+                stripped = "\\" + stripped
+            elif re.match(r"\d{1,9}[.)](\s|$)", stripped):
+                stripped = re.sub(r"^(\d+)([.)])", r"\1\\\2", stripped)
+            elif stripped.startswith("|"):
+                stripped = "\\" + stripped
+            elif stripped.startswith(":"):
+                stripped = "\\" + stripped
+            lines.append(lead + stripped)
+        return "\n".join(lines)
 
-    # Clone-ish: use the element HTML only
-    body_html = "".join(str(c) for c in body_el.children)
-    markdown = html_fragment_to_markdown(body_html)
+    # ---------- inline ----------
+    def inline(self, nodes, in_table: bool = False) -> str:
+        # Merge text and <br> so math spanning line breaks stays intact.
+        parts: list[str] = []
+        buf: list[str] = []
 
-    slug = path.parent.name
-    # .../YYYY/MM/DD/slug/index.html
-    year, month, day = path.parts[-5], path.parts[-4], path.parts[-3]
-    permalink = f"{year}/{month}/{day}/{slug}/"
+        def flush():
+            if buf:
+                parts.append(self.text("".join(buf)))
+                buf.clear()
 
-    return {
-        "title": title,
-        "date": date,
-        "updated": updated,
-        "categories": categories,
-        "tags": tags,
-        "slug": slug,
-        "permalink": permalink,
-        "markdown": markdown,
-    }
+        for node in nodes:
+            if isinstance(node, Comment):
+                flush()
+                parts.append(raw_html(node))
+            elif isinstance(node, NavigableString):
+                buf.append(str(node).replace("\n", " "))
+            elif node.name == "br" and not in_table:
+                buf.append("\n")
+            else:
+                flush()
+                parts.append(self.inline_tag(node, in_table))
+        flush()
+        out = "".join(parts)
+        # Consecutive line breaks would otherwise split the paragraph.
+        return re.sub(r"\n(?:[ \t]*\n)+", lambda m: "<br>" * m.group(0).count("\n"), out)
 
+    @staticmethod
+    def flanks(node: Tag, inner: str) -> bool:
+        """Whether Markdown emphasis delimiters will be recognized here."""
+        def punct(ch: str) -> bool:
+            return bool(ch) and not ch.isalnum() and not ch.isspace()
 
-def write_post_markdown(meta: dict, out_path: Path) -> None:
-    fm = [
-        "---",
-        f"title: {yaml_escape(meta['title'])}",
-        f"date: {meta['date']}",
-    ]
-    if meta.get("updated"):
-        fm.append(f"updated: {meta['updated']}")
-    fm.append(f"slug: {yaml_escape(meta['slug'])}")
-    # Explicit permalink keeps URL stable even if slugify differs
-    fm.append(f"permalink: {meta['permalink']}")
-    if meta["categories"]:
-        fm.append("categories:" + format_list(meta["categories"]))
-    if meta["tags"]:
-        fm.append("tags:" + format_list(meta["tags"]))
-    fm.append("---")
-    fm.append("")
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text("\n".join(fm) + meta["markdown"], encoding="utf-8")
+        def edge(sib, last: bool) -> str:
+            if sib is None:
+                return ""
+            if isinstance(sib, NavigableString):
+                s = str(sib)
+                return (s[-1:] if last else s[:1])
+            return "\n" if sib.name == "br" else "*"
 
+        before = edge(node.previous_sibling, True)
+        after = edge(node.next_sibling, False)
+        if punct(inner[0]) and before and not before.isspace() and before not in ASCII_PUNCT:
+            return False
+        if punct(inner[-1]) and after and not after.isspace() and after not in ASCII_PUNCT:
+            return False
+        if before == "*" or after == "*":
+            return False
+        return True
 
-def extract_page_body(html: str) -> tuple[str, str, str]:
-    soup = BeautifulSoup(html, "lxml")
-    title_meta = soup.select_one('meta[property="og:title"]')
-    title = title_meta["content"] if title_meta else (
-        re.sub(r"\s*\|\s*学习笔记\s*$", "", soup.title.get_text(strip=True)) if soup.title else ""
-    )
-    date = ""
-    pub = soup.select_one('meta[property="article:published_time"]')
-    if pub:
-        date = parse_datetime(pub["content"])
-    body_el = soup.select_one("div.post-body")
-    if not body_el:
-        raise ValueError("No page body")
-    body_html = "".join(str(c) for c in body_el.children)
-    return title, date, html_fragment_to_markdown(body_html)
+    def inline_tag(self, node: Tag, in_table: bool) -> str:
+        name = node.name
+        if name == "code":
+            code = node.get_text()
+            ticks = max((len(t) for t in re.findall(r"`+", code)), default=0) + 1
+            fence = "`" * ticks
+            pad = " " if code.startswith("`") or code.endswith("`") or (code.startswith(" ") and code.endswith(" ") and code.strip()) else ""
+            return f"{fence}{pad}{code}{pad}{fence}"
+        if name in ("strong", "em", "del"):
+            mark = {"strong": "**", "em": "*", "del": "~~"}[name]
+            inner = self.inline(node.children, in_table)
+            if not inner.strip() or inner != inner.strip() or "\n" in inner or not self.flanks(node, inner):
+                return f"<{name}>{inner}</{name}>"
+            return f"{mark}{inner}{mark}"
+        if name == "a":
+            if node.get("class") == ["headerlink"]:
+                return ""
+            href = fix_asset(node.get("href", ""), self.site)
+            text = node.get_text()
+            if href.startswith("mailto:") and text == href[7:]:
+                return href[7:]
+            if text == href and re.match(r"^[a-z]+://", href) and not re.search(r"[\s<>]", href):
+                if href.isascii():
+                    return f"<{href}>"
+                return raw_html(node)
+            label = self.inline(node.children, in_table)
+            if not node.find(["img", "code"]):
+                label = re.sub(r"(?<!\\)([\[\]])", r"\\\1", label)
+            return f"[{label}]({md_url(href)})"
+        if name == "img":
+            src = fix_asset(node.get("src", ""), self.site)
+            alt = self.escape(node.get("alt", "") or "")
+            return f"![{alt}]({md_url(src)})"
+        if name in ("font", "b", "center", "span", "u", "sup", "sub"):
+            return f"<{name}{attr_str(node)}>{self.inline(node.children, in_table)}</{name}>"
+        if name == "video":
+            sources = "".join(f"    {raw_html(s)}\n" for s in node.find_all("source"))
+            return f"<video{attr_str(node)}>\n{sources}</video>"
+        if name == "br":
+            return "<br>"
+        return raw_html(node)
 
+    def video(self, node: Tag) -> str:
+        sources = [raw_html(s) for s in node.find_all("source")]
+        return f"<video{attr_str(node)}>\n" + "".join(f"{s}\n" for s in sources) + "</video>"
 
-def convert_all_posts() -> Counter:
-    counts: Counter = Counter()
-    posts = sorted(MASTER.glob("20*/*/*/*/index.html"))
-    POSTS_OUT.mkdir(parents=True, exist_ok=True)
-    for html_path in posts:
-        # .../YYYY/MM/DD/slug/index.html
-        year = html_path.parts[-5]
-        meta = extract_post_meta(html_path.read_text(encoding="utf-8", errors="replace"), html_path)
-        # Filename: keep slug with date prefix for uniqueness/sorting
-        fname = f"{meta['date'][:10]}-{meta['slug']}.md"
-        write_post_markdown(meta, POSTS_OUT / fname)
-        counts[year] += 1
-        print(f"OK post {meta['permalink']} -> {fname}")
-    return counts
+    # ---------- blocks ----------
+    def code_block(self, fig: Tag) -> str:
+        lines = [l.get_text() for l in fig.select("td.code span.line")]
+        body = "\n".join(lines)
+        longest = max((len(t) for t in re.findall(r"`{3,}", body)), default=2)
+        fence = "`" * max(3, longest + 1)
+        lang = ""
+        cap = fig.find("figcaption")
+        if cap:
+            # Preserve the original info string that produced this caption.
+            lang = "plain " + cap.get_text(strip=True)
+        return f"{fence}{lang}\n{body}\n{fence}"
 
+    def paragraph(self, node: Tag) -> str:
+        return self.line_starts(self.inline(node.children).strip("\n"))
 
-def convert_pages() -> list[str]:
-    done = []
-    for name in PAGES:
-        html_path = MASTER / name / "index.html"
-        if not html_path.exists():
-            print(f"SKIP missing page {name}")
-            continue
-        title, date, md = extract_page_body(html_path.read_text(encoding="utf-8", errors="replace"))
-        out_dir = ROOT / "source" / name
-        out_dir.mkdir(parents=True, exist_ok=True)
-        fm = ["---", f"title: {yaml_escape(title)}"]
-        if date:
-            fm.append(f"date: {date}")
-        fm.extend(["type: page", "comments: true", "---", ""])
-        (out_dir / "index.md").write_text("\n".join(fm) + md, encoding="utf-8")
-        done.append(name)
-        print(f"OK page /{name}/")
-    return done
+    def heading(self, node: Tag) -> str:
+        level = int(node.name[1])
+        inner = self.inline(node.children).strip()
+        if inner.endswith("#"):
+            inner = inner[:-1] + "\\#"
+        return f"{'#' * level} {inner}"
 
+    def table(self, node: Tag) -> str:
+        rows = node.find_all("tr")
+        header = rows[0].find_all(["th", "td"])
 
-def collect_referenced_images() -> set[str]:
-    refs: set[str] = set()
-    paths = list(MASTER.glob("20*/*/*/*/index.html"))
-    for name in PAGES:
-        p = MASTER / name / "index.html"
-        if p.exists():
-            paths.append(p)
-    for p in paths:
-        html = p.read_text(encoding="utf-8", errors="replace")
-        soup = BeautifulSoup(html, "lxml")
-        body = soup.select_one("div.post-body") or soup
-        for tag in body.find_all(["img", "source", "video", "a"]):
-            for attr in ("src", "href", "poster"):
-                val = tag.get(attr)
-                if not val:
+        def cell(c: Tag) -> str:
+            return self.inline(c.children, in_table=True).replace("|", "\\|").replace("\n", " ").strip()
+
+        align = {"left": ":---", "right": "---:", "center": ":---:"}
+        out = ["| " + " | ".join(cell(c) for c in header) + " |",
+               "| " + " | ".join(align.get(c.get("align"), "---") for c in header) + " |"]
+        for r in rows[1:]:
+            out.append("| " + " | ".join(cell(c) for c in r.find_all(["td", "th"])) + " |")
+        return "\n".join(out)
+
+    def listing(self, node: Tag) -> str:
+        ordered = node.name == "ol"
+        start = int(node.get("start", 1))
+        items = node.find_all("li", recursive=False)
+        loose = any(li.find("p", recursive=False) for li in items)
+        rendered = []
+        for idx, li in enumerate(items):
+            marker = f"{start + idx}. " if ordered else "- "
+            indent = " " * len(marker)
+            children = list(li.children)
+            prefix = ""
+            if children and isinstance(children[0], Tag) and children[0].name == "input":
+                prefix = "[x] " if children[0].has_attr("checked") else "[ ] "
+                children = children[1:]
+                if children and isinstance(children[0], NavigableString):
+                    children[0] = NavigableString(str(children[0]).lstrip(" "))
+            body = self.blocks(children, tight=not loose)
+            if not prefix and re.match(r"\[[ xX]\]", body):
+                body = "\\" + body
+            body = prefix + body
+            lines = body.split("\n")
+            out = [marker + lines[0]]
+            for line in lines[1:]:
+                out.append(indent + line if line else "")
+            rendered.append("\n".join(out))
+        return ("\n\n" if loose else "\n").join(rendered)
+
+    def quote(self, node: Tag) -> str:
+        body = self.blocks(node.children)
+        return "\n".join("> " + l if l else ">" for l in body.split("\n"))
+
+    def is_block(self, node) -> bool:
+        if isinstance(node, Comment):
+            return True
+        if not isinstance(node, Tag):
+            return False
+        if node.name == "a" and node.get("id") == "more":
+            return True
+        if node.name == "video":
+            return True
+        return node.name in BLOCK_TAGS
+
+    def block(self, node) -> str:
+        if isinstance(node, Comment):
+            return raw_html(node)
+        name = node.name
+        if name == "p":
+            if node.attrs:
+                return raw_html(node)
+            return self.paragraph(node)
+        if re.fullmatch(r"h[1-6]", name):
+            return self.heading(node)
+        if name in ("ul", "ol"):
+            return self.listing(node)
+        if name == "blockquote":
+            return self.quote(node)
+        if name == "figure":
+            return self.code_block(node)
+        if name == "table":
+            return self.table(node)
+        if name == "hr":
+            return "---"
+        if name == "a":
+            return "<!-- more -->"
+        if name == "pre":
+            # Indented code blocks are rendered as bare <pre><code>.
+            code = node.get_text().rstrip("\n")
+            return "\n".join("    " + l if l else "" for l in code.split("\n"))
+        if name == "video":
+            return self.video(node)
+        return raw_html(node)
+
+    def blocks(self, nodes, tight: bool = False) -> str:
+        nodes = list(nodes)
+        chunks: list[tuple[str, str]] = []  # (kind, text)
+        i = 0
+        while i < len(nodes):
+            node = nodes[i]
+            if self.is_block(node):
+                kind = "comment" if isinstance(node, Comment) else node.name
+                if isinstance(node, Tag) and node.name == "p" and node.attrs:
+                    kind = "raw"
+                text = self.block(node)
+                if kind in ("center", "video", "iframe", "raw", "div"):
+                    # A raw HTML block continues until the next blank line.
+                    j = i + 1
+                    while j < len(nodes):
+                        nxt = nodes[j]
+                        if isinstance(nxt, NavigableString) and not isinstance(nxt, Comment):
+                            s = str(nxt)
+                            if not s.strip():
+                                if s.count("\n") >= 2:
+                                    break
+                                if j + 1 < len(nodes) and isinstance(nodes[j + 1], Tag) and nodes[j + 1].name in ("center", "video", "iframe"):
+                                    text += s + self.block(nodes[j + 1])
+                                    j += 2
+                                    continue
+                                if j + 1 < len(nodes) and not self.is_block(nodes[j + 1]) and not isinstance(nodes[j + 1], NavigableString):
+                                    text += s + raw_html(nodes[j + 1])
+                                    j += 2
+                                    continue
+                                break
+                            head = s.split("\n\n")[0]
+                            text += html_lib.escape(head.rstrip("\n"), quote=False)
+                            j += 1
+                            if "\n\n" in s:
+                                break
+                            continue
+                        if isinstance(nxt, Tag) and nxt.name in ("center", "video", "iframe"):
+                            text += self.block(nxt)
+                            j += 1
+                            continue
+                        if not self.is_block(nxt):
+                            text += raw_html(nxt)
+                            j += 1
+                            continue
+                        break
+                    i = j
+                    chunks.append(("raw", text))
                     continue
-                if "/images/" in val:
-                    rel = val[val.index("/images/") :]
-                    rel = rel.split("?")[0].split("#")[0]
-                    refs.add(unquote(rel))
-    # Always keep theme / site chrome assets present on master
-    for chrome in [
-        "/images/xingchi.jpg",
-        "/images/apple-touch-icon-next.png",
-        "/images/favicon-32x32-next.png",
-        "/images/favicon-16x16-next.png",
-        "/images/logo.svg",
-    ]:
-        if (MASTER / chrome.lstrip("/")).exists():
-            refs.add(chrome)
-    return refs
+                chunks.append((kind, text))
+                i += 1
+                continue
+            run = []
+            while i < len(nodes) and not self.is_block(nodes[i]):
+                run.append(nodes[i])
+                i += 1
+            if all(isinstance(r, NavigableString) and not str(r).strip() for r in run):
+                continue
+            text = self.line_starts(self.inline(run).strip("\n"))
+            chunks.append(("inline", text))
+
+        out = ""
+        prev = None
+        for kind, text in chunks:
+            if prev is None:
+                out = text
+            elif tight and kind not in ("p", "raw", "pre", "comment", "table"):
+                out += "\n" + text
+            elif prev in ("ul", "ol") and kind == prev:
+                out += "\n\n<!-- -->\n\n" + text
+            else:
+                out += "\n\n" + text
+            prev = kind
+        return out
+
+    def convert(self, body: Tag) -> str:
+        return self.blocks(body.children).strip("\n") + "\n"
 
 
-def copy_images(all_images: bool = True) -> dict:
-    """Copy images from master. Default: copy entire images/ tree (real blog assets)."""
-    src = MASTER / "images"
-    dst = ROOT / "source" / "images"
-    if dst.exists():
-        shutil.rmtree(dst)
-    stats = {"mode": "all" if all_images else "referenced", "files": 0, "bytes": 0, "missing": []}
+def meta(soup: BeautifulSoup, prop: str) -> str:
+    el = soup.select_one(f'meta[property="{prop}"]')
+    return el["content"] if el and el.get("content") else ""
 
-    if all_images:
-        shutil.copytree(src, dst)
-        files = [f for f in dst.rglob("*") if f.is_file()]
-        stats["files"] = len(files)
-        stats["bytes"] = sum(f.stat().st_size for f in files)
-        return stats
 
-    refs = collect_referenced_images()
-    dst.mkdir(parents=True, exist_ok=True)
-    for rel in sorted(refs):
-        s = MASTER / rel.lstrip("/")
-        d = ROOT / "source" / rel.lstrip("/")
-        if not s.exists():
-            stats["missing"].append(rel)
-            continue
-        d.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(s, d)
-        stats["files"] += 1
-        stats["bytes"] += s.stat().st_size
-    return stats
+def convert_post(path: Path, site: Path) -> tuple[str, str]:
+    html = path.read_text(encoding="utf-8")
+    soup = BeautifulSoup(html, "html.parser")
+    year, month, day, slug = path.relative_to(site).parts[:4]
+    title = soup.select_one("h1.post-title").get_text().strip()
+    date = parse_datetime(meta(soup, "article:published_time"))
+    updated = parse_datetime(meta(soup, "article:modified_time"))
+    categories = [a.get_text().strip() for a in soup.select('.post-meta a[href*="/categories/"]')]
+    tags = [re.sub(r"^#\s*", "", a.get_text().strip()) for a in soup.select(".post-tags a")]
+    math = "text/x-mathjax-config" in html
+
+    fm = ["---", f"title: {yaml_str(title)}", f"date: {date}", f"updated: {updated}",
+          f"permalink: {year}/{month}/{day}/{slug}/"]
+    if categories:
+        fm.append("categories:")
+        fm += [f"  - {yaml_str(c)}" for c in categories]
+    if tags:
+        fm.append("tags:")
+        fm += [f"  - {yaml_str(t)}" for t in tags]
+    if math:
+        fm.append("mathjax: true")
+    if 'id="valine-comments"' not in html:
+        fm.append("comments: false")
+    fm.append("---")
+    body = Converter(site, math).convert(soup.select_one("div.post-body"))
+    return f"{year}-{month}-{day}-{slug}.md", "\n".join(fm) + "\n\n" + body
+
+
+def convert_page(name: str, site: Path, page_type: str | None = None) -> str:
+    html = (site / name / "index.html").read_text(encoding="utf-8")
+    soup = BeautifulSoup(html, "html.parser")
+    fm = ["---", f"title: {yaml_str(meta(soup, 'og:title'))}",
+          f"date: {parse_datetime(meta(soup, 'article:published_time'))}",
+          f"updated: {parse_datetime(meta(soup, 'article:modified_time'))}"]
+    if page_type:
+        fm.append(f"type: {page_type}")
+    fm.append(f"comments: {'true' if 'id=\"valine-comments\"' in html else 'false'}")
+    fm.append("---")
+    body = "" if page_type else "\n" + Converter(site).convert(soup.select_one("div.post-body"))
+    return "\n".join(fm) + "\n" + body
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--posts-only", action="store_true")
-    parser.add_argument("--pages-only", action="store_true")
-    parser.add_argument("--images-only", action="store_true")
-    parser.add_argument("--referenced-images", action="store_true", help="Only copy images referenced by posts/pages")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("site", type=Path, help="Directory containing the compiled site")
+    parser.add_argument("--copy-images", action="store_true")
     args = parser.parse_args()
-
-    if not MASTER.exists():
-        print("Missing /tmp/master-site snapshot", file=sys.stderr)
+    site: Path = args.site
+    if not site.is_dir():
+        print(f"Missing {site}", file=sys.stderr)
         return 1
 
-    if args.images_only:
-        stats = copy_images(all_images=not args.referenced_images)
-        print(stats)
-        return 0
+    posts_out = ROOT / "source" / "_posts"
+    posts_out.mkdir(parents=True, exist_ok=True)
+    counts: Counter = Counter()
+    for path in sorted(site.glob("20*/*/*/*/index.html")):
+        fname, content = convert_post(path, site)
+        (posts_out / fname).write_text(content, encoding="utf-8")
+        counts[fname[:4]] += 1
 
-    if not args.pages_only:
-        counts = convert_all_posts()
-        print("Post counts by year:", dict(sorted(counts.items())))
-        print("Total posts:", sum(counts.values()))
+    for name in PAGES:
+        out = ROOT / "source" / name / "index.md"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(convert_page(name, site), encoding="utf-8")
+    for name, page_type in TAXONOMY_PAGES.items():
+        out = ROOT / "source" / name / "index.md"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(convert_page(name, site, page_type), encoding="utf-8")
 
-    if not args.posts_only:
-        pages = convert_pages()
-        print("Pages:", pages)
+    if args.copy_images:
+        shutil.copytree(site / "images", ROOT / "source" / "images", dirs_exist_ok=True)
 
-    if not args.posts_only and not args.pages_only:
-        stats = copy_images(all_images=not args.referenced_images)
-        print(
-            f"Images: {stats['files']} files, {stats['bytes']/1e6:.1f} MB, "
-            f"mode={stats['mode']}, missing={len(stats['missing'])}"
-        )
-        if stats["missing"]:
-            print("Missing:", stats["missing"][:20])
+    print("Posts by year:", dict(sorted(counts.items())), "total:", sum(counts.values()))
     return 0
 
 

@@ -2,7 +2,6 @@
 title: GMT以公里为单位绘制线的宽度
 date: 2020-01-19 22:21:20
 updated: 2024-06-10 23:18:25
-slug: line-width-km
 permalink: 2020/01/19/line-width-km/
 categories:
   - GMT
@@ -10,21 +9,22 @@ tags:
   - GMT
   - psxy
 ---
+
 # 问答
 
-问：GMT中psxy绘制线的宽度单位能设置为km吗？  
+问：GMT中psxy绘制线的宽度单位能设置为km吗？
 答：psxy的线宽单位只有`c,i,p`，是没有办法直接设置地图中线的宽度是地理单位的，例如m，km等。
 
 > Width is by default measured in points (1/72 of an inch). Append c, i, or p to specify pen width in cm, inch, or points, respectively.
 
-问：就没有别的办法了吗？  
+问：就没有别的办法了吗？
 答：可以通过设定地图比例尺`scale`，然后根据比例尺来计算出地图上1cm表示的实际地理长度。例如比例尺为`1:500000`时，线宽1m表示500,000米，1cm表示5km。
 
 <!-- more -->
 
 # 示例
 
-```bash
+```
 #!/bin/bash
 
 R=120:22/120:41/35:55/36:06

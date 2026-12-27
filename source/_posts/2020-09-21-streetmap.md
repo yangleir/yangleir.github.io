@@ -2,17 +2,17 @@
 title: OpenStreetMap开源高精度海岸线数据介绍
 date: 2020-09-21 21:05:08
 updated: 2024-06-10 23:18:25
-slug: streetmap
 permalink: 2020/09/21/streetmap/
 tags:
   - GMT
   - streetmap
 ---
+
 ## OpenStreetMap
 
 OpenStreetMap（简称OSM）是一个网上地图协作计划，目标是创造一个内容自由且能让所有人编辑的世界地图。由于大众参与的持续修正以及采用了更加可靠的数据源，OSM的海岸线精度和分辨率比GMT开源岸线GSHHG更高。
 
-German FOSSGIS（<https://www.fossgis.de/）> 已经从OSM海岸线中制作了shapefile格式的文件，下载地址为<https://osmdata.openstreetmap.de/data/land-polygons.html。> 注意下载WGS-84投影的`Large polygons not split`版本，文件大小约600M。下载后可以利用开源GIS软件QGIS软件快速打开数据集，并导出感兴趣的区域为文本格式，从而可以使用别的绘图软件进行绘图（如GMT）。
+German FOSSGIS（<a href="https://www.fossgis.de/）" target="_blank" rel="noopener">https://www.fossgis.de/）</a> 已经从OSM海岸线中制作了shapefile格式的文件，下载地址为<a href="https://osmdata.openstreetmap.de/data/land-polygons.html。" target="_blank" rel="noopener">https://osmdata.openstreetmap.de/data/land-polygons.html。</a> 注意下载WGS-84投影的`Large polygons not split`版本，文件大小约600M。下载后可以利用开源GIS软件QGIS软件快速打开数据集，并导出感兴趣的区域为文本格式，从而可以使用别的绘图软件进行绘图（如GMT）。
 
 ## 使用QGIS提取区域shp
 
@@ -33,7 +33,7 @@ German FOSSGIS（<https://www.fossgis.de/）> 已经从OSM海岸线中制作了s
 
 保证已经安装GMT，然后命令行：
 
-```css
+```
 ogr2ogr -f OGR_GMT sy.gmt sy.shp
 gmt gmt2kml sy.gmt  -Wthick,white -Fl >sy.kml
 ```
@@ -42,7 +42,7 @@ gmt gmt2kml sy.gmt  -Wthick,white -Fl >sy.kml
 
 GMT可以绘制地图，也可以导出岸线数据，并基于岸线进行空间分析。下面是简单的岸线导出、绘图和转换代码。
 
-```vim
+```
 ps=example_border.ps
 gmt psbasemap  -JM4.5i -K -Bag `gmt gmtinfo sy.gmt -I0.000001`> $ps
 gmt pscoast -M -W1 -Df -R >cn.txt # -Df means full resolution
@@ -53,11 +53,11 @@ gmt gmt2kml cn.txt  -Wthick,white -Fl >cn.kml
 
 ## 效果
 
-![](/images/2.png)  
+![](/images/2.png)
 ![](/images/3.png)
 
 白线为GSHHG岸线，红线为OSM岸线。表明OSM更为准确，在一些对岸线精度较高的场景中可以使用OSM。
 
-其他参考：  
-GMT提供了一个例子：<https://docs.generic-mapping-tools.org/dev/gallery/ex51.html#example-51>  
+其他参考：
+GMT提供了一个例子：<https://docs.generic-mapping-tools.org/dev/gallery/ex51.html#example-51>
 QGIS：<https://www.qgis.org/en/site/>

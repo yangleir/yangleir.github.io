@@ -2,11 +2,11 @@
 title: Pangeo Forge入门
 date: 2022-09-23 21:46:45
 updated: 2024-06-10 23:18:25
-slug: pangeoforge
 permalink: 2022/09/23/pangeoforge/
 tags:
   - pangeo
 ---
+
 Pangeo Forge为气象海洋的云计算和大数据而生，是一种众包（crowd sourcing）科学数据制作方法，目前Pangeo社区负责该技术的开发。
 
 ### 云计算
@@ -45,10 +45,10 @@ Pangeo Forge仍旧在初期阶段，目前完成制作的标准数据并不多�
 
 云计算的高效到底多震撼呢？
 
-我们可以瞬间打开九千个NOAA的降水文件，几秒钟完成九千个文件的气候态计算，并绘图展示。  
+我们可以瞬间打开九千个NOAA的降水文件，几秒钟完成九千个文件的气候态计算，并绘图展示。
 以上面视频所提到的降水为例：
 
-```reasonml
+```
 %%time
 import xarray as xr
 
@@ -60,7 +60,7 @@ ds = xr.open_dataset(store, engine='zarr', chunks={})
 
 计算降水气候态：
 
-```pgsql
+```
 from dask.diagnostics import ProgressBar
 mask = (ds.precip>=0) & (ds.precip <=1000)
 with ProgressBar():

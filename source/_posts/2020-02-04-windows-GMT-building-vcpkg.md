@@ -2,7 +2,6 @@
 title: 在windows下编译GMT源码
 date: 2020-02-04 21:33:34
 updated: 2024-06-10 23:18:25
-slug: windows-GMT-building-vcpkg
 permalink: 2020/02/04/windows-GMT-building-vcpkg/
 categories:
   - GMT
@@ -11,19 +10,20 @@ tags:
   - windows
   - vcpkg
 ---
+
 # 问答
 
-问：上一篇**[文章](https://yangleir.github.io/2020/01/23/cygwin-gmt/)**尝试了使用cygwin来编译GMT，出现了一些问题。那么有没有别的办法编译GMT的github开发版（还没有正式发布的版本）？  
+问：上一篇<b>[文章](https://yangleir.github.io/2020/01/23/cygwin-gmt/)</b>尝试了使用cygwin来编译GMT，出现了一些问题。那么有没有别的办法编译GMT的github开发版（还没有正式发布的版本）？
 答：根据[官网指南](https://github.com/GenericMappingTools/gmt/blob/master/BUILDING.md#windows)，使用Visual Studio是一个可行的办法。
 
-问：windows下编译源码复杂吗？需要依赖诸多库怎么办？  
+问：windows下编译源码复杂吗？需要依赖诸多库怎么办？
 答：比Linux复杂。具体使用[vcpkg](https://github.com/microsoft/vcpkg)来安装库。关于怎么安装和使用vcpkg，详见[官网指南](https://github.com/GenericMappingTools/gmt/blob/master/BUILDING.md#windows)。vcpkg的安装较简单，使用的时候需要在线下载依赖库的压缩文件，程序自动下载的速度和网络有关，境内下载github源码较慢，这时可手动下载文件并复制到`C:\vcpkg-master\downloads`文件夹下，手动下载的地址即为命令窗口最下面的地址，然后根据`C:\vcpkg-master\downloads\temp`下面的文件名称对其重命名，再分次执行`vcpkg install netcdf-c gdal pcre fftw3[core,threads] clapack openblas --triplet x64-windows`，程序会根据自动分析是否安装和是否下载，安装好的库将跳过。
 
 <!-- more -->
 
 ## vcpkg下载的依赖库，以及这些库本身的依赖：
 
-```lsl
+```
 yangleir@DESKTOP-FVRFATD MINGW64 /c/vcpkg-master/downloads
 $ ls -lh | grep ^[^d] | awk '{print $5,"\t",$9}'
 
@@ -66,7 +66,7 @@ $ ls -lh | grep ^[^d] | awk '{print $5,"\t",$9}'
 
 出现下面一堆的warning，但是最终还是编译成功。
 
-```taggerscript
+```
 ...
 C:\Users\yangleir\Documents\GMT\gmt-master\build\src\gmt_version.h(1,1): warning C4819: 该文件包含不能在当前代码页(936) 中表示的字符。请将该文件保
 存为 Unicode 格式以防止数据丢失 [C:\Users\yangleir\Documents\GMT\gmt-master\build\src\gmtlib.vcxproj]
@@ -89,4 +89,4 @@ C:\Users\yangleir\Documents\GMT\gmt-master\build\src\gmt_version.h(1,1): warning
 - 使用GMT6的源码自己编译和直接使用exe安装包（如 gmt-6.x.x-win64.exe）安装有区别，exe安装包已预先打包了`GDAL, FFmpeg, and Ghostscript`，安装后这些模块可以直接使用。而编译源码则需要使用vcpkg生成的库和工具。
 - GMT6编译之后只产生一个gmt.exe可执行文件，而exe安装模式则具有独立模块的可执行文件。
 - 和linux比较windows下使用Visual Studio编译源码的速度非常快（大概不到1分钟编译完）。
-- vcpkg是一个好东西，**[这里](https://vcpkg.readthedocs.io/en/latest/examples/installing-and-using-packages/)**有具体的安装和使用说明，以及库的调用方法。
+- vcpkg是一个好东西，<b>[这里](https://vcpkg.readthedocs.io/en/latest/examples/installing-and-using-packages/)</b>有具体的安装和使用说明，以及库的调用方法。

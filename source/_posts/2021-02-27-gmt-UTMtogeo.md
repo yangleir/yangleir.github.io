@@ -2,11 +2,11 @@
 title: gmt 绘制UTM投影数据
 date: 2021-02-27 07:41:00
 updated: 2024-06-10 23:18:25
-slug: gmt-UTMtogeo
 permalink: 2021/02/27/gmt-UTMtogeo/
 tags:
   - gmt
 ---
+
 今天分享一个GMT绘制平面几何坐标的例子，以UTM投影为例子。
 
 ## UTM 投影
@@ -15,7 +15,7 @@ tags:
 
 可使用`grdinfo`查看文件投影类型：
 
-```groovy
+```
 $ gmt grdinfo test3.tiff
 test3.tiff: Title: Grid imported via GDAL
 test3.tiff: Command:
@@ -33,13 +33,13 @@ test3.tiff: scale_factor: 1 add_offset: 0
 
 ![](/images/utm.png)
 
-UTM代号（来源：GMT官网）
+<center>UTM代号（来源：GMT官网）</center>
 
 ## 绘制经纬度地图
 
 不转坐标，直接绘图(windows版)：
 
-```angelscript
+```
 REM Test Geotif format using GMT 
 gmt gmtset FORMAT_GEO_MAP = ddd:mmF
 gmt gmtset MAP_FRAME_WIDTH=2p
@@ -60,20 +60,20 @@ gmt psscale -DjBL+o1c+w2i/0.15i -R -J -Ctest.cpt -Bx500f100 -By+lm -I -O -F+gwhi
 gmt psconvert test.ps -A -P -Tg
 ```
 
-效果：  
+效果：
 ![](/images/mss.png)
 
 这张水深地图上有两种坐标标注，一种是UTM坐标，一种是经纬度坐标。它们之间的切换是通过`-J`的变化实现的，UTM使用了`-JX1:500000`，经纬度投影使用了`-Ju42K/1:500000`。
 
 第二种方法是先转坐标：
 
-```angelscript
+```
 gmt grdproject -Ju42K/1:1 test3.tiff -C -F -I  -Gtest3_geo.tiff
 ```
 
 查看坐标转换：
 
-```groovy
+```
 $ gmt grdinfo test3_geo.tiff
 test3_geo.tiff: Title: Produced by grdproject
 test3_geo.tiff: Command: grdproject -Ju42K/1:1 test3.tiff -C -F -I -Gtest3_geo.tiff

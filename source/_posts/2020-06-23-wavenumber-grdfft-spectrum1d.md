@@ -2,13 +2,13 @@
 title: wavenumber的模拟计算(二)
 date: 2020-06-23 17:57:28
 updated: 2024-06-10 23:18:25
-slug: wavenumber-grdfft-spectrum1d
 permalink: 2020/06/23/wavenumber-grdfft-spectrum1d/
 tags:
   - GMT
   - spectrum1d
   - grdfft
 ---
+
 上一篇使用了MATLAB模拟二维波动网格，使用GMT做谱分析和绘图。本文进一步简化模拟代码，仅使用GMT一种语言可完成波数谱的模拟，并展示一维和二维波数谱的差异。
 
 ## GMT有几种计算波数谱的程序
@@ -22,7 +22,7 @@ GMT有spectrum1D和grdfft可以计算波数谱。
 
 下面利用完全GMT工具进行波数谱的模拟，首先利用grdmath模拟出一个规范的正弦波二维矩阵，形成网格文件。然后使用grdfft计算三个方向的谱，使用spectrum1D计算X方向的一维波数谱。
 
-```lsl
+```
 #!/usr/bin/env bash
 ps=testgrd.ps
 
@@ -81,9 +81,9 @@ gmt psconvert  $ps -P -Tg -A
 
 ![](/images/testgrd2.png)
 
-上图把函数改变，数据x和y方向周期依然是2pi,但是r方向是2pi*cos(pi/2)，即4.44。这样可以帮助理解r方向是什么方向。运行时，把下面的代码取消注释。
+上图把函数改变，数据x和y方向周期依然是2pi,但是r方向是2pi\*cos(pi/2)，即4.44。这样可以帮助理解r方向是什么方向。运行时，把下面的代码取消注释。
 
-```angelscript
+```
 # gmt grdmath -R-50/50/-50/50 -I0.2 X Y ADD SIN = x.nc
 ```
 

@@ -2,12 +2,12 @@
 title: GMT 计算任意点到海岸线的最短距离
 date: 2020-03-02 15:14:42
 updated: 2024-06-10 23:18:25
-slug: distance-to-coast
 permalink: 2020/03/02/distance-to-coast/
 tags:
   - GMT
   - 岸线
 ---
+
 ### 问：我想计算海洋上的任意点到海岸线的（最短）距离，并制作一个网格文件存储这些距离，请问如何？
 
 答：使用grdmath可获得全球任意点到海岸线距离的网格。这里的距离就是垂直最短距离。
@@ -24,7 +24,7 @@ tags:
 
 ### Code
 
-```dos
+```
 REM             GMT EXAMPLE xxxx
 REM             2019-04-14 leiyang@fio.org.cn
 REM Purpose:    Using grdmath to show the distance from GSHHG  coastline data

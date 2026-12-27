@@ -2,29 +2,29 @@
 title: Windows的cygwin环境下编译GMT
 date: 2020-01-23 20:22:43
 updated: 2024-06-10 23:18:25
-slug: cygwin-gmt
 permalink: 2020/01/23/cygwin-gmt/
 categories:
   - cygwin
 tags:
   - cygwin
 ---
+
 ## 问答
 
-问：在windows下通常都是直接安装GMT的exe程序，这样导致不能使用github上最新的开发版，而开发版通常fix了很多的bug。如果想在win上安装编译开发版本，怎么办？  
+问：在windows下通常都是直接安装GMT的exe程序，这样导致不能使用github上最新的开发版，而开发版通常fix了很多的bug。如果想在win上安装编译开发版本，怎么办？
 答：应该尝试cygwin+cmake。
 
-问：cygwin是什么？怎么使用？  
+问：cygwin是什么？怎么使用？
 答：可以看[这里](https://cygwin.com/index.html). cygwin的各个库升级都是通过`setup**.exe`实现的，每一次升级或者安装新的模块，都要打开这个程序。用习惯了，不觉得麻烦。
 
-问：cmake怎么在这下面安装？  
-答：可以使用`setup**.exe`，选择cmake进行安装。  
-![](/images/cygwin.png)  
+问：cmake怎么在这下面安装？
+答：可以使用`setup**.exe`，选择cmake进行安装。
+![](/images/cygwin.png)
 安装完成后打开命令行界面，查看cygwin版本：
 
 <!-- more -->
 
-```angelscript
+```
 yangleir@DESKTOP-FVRFATD ~
 $ cmake --version
 cmake version 3.14.5
@@ -32,19 +32,19 @@ cmake version 3.14.5
 CMake suite maintained and supported by Kitware (kitware.com/cmake).
 ```
 
-问：GMT的诸多依赖程序怎么办？  
+问：GMT的诸多依赖程序怎么办？
 答：GMT的[building指南](http://gmt.soest.hawaii.edu/projects/gmt/wiki/BuildingGMT)已经给出了依赖库，如下：
 
 > cmake, fftw, fftw-devel, gcc, g++, ghostscript, gv, libcurl-devel, libnetcdf7, libnetcdf7-devel, libnpcr0, libnpcr0-devel, make, openssh, subversion, xinit, zlib, zlib-devel, liblapack-devel
 
-其中cmake已经安装了，其他程序安装类似。再次打开`setup**.exe`，选择上述程序。可以一次全部选择安装，可能需要花点时间下载和编译。  
+其中cmake已经安装了，其他程序安装类似。再次打开`setup**.exe`，选择上述程序。可以一次全部选择安装，可能需要花点时间下载和编译。
 ![](/images/cygwin2.png)
 
-问：GMT的编译步骤呢？  
-答：余下的和Linux编译源程序一样。分别下载源文件，设置cmake参数，进行cmake编译。  
+问：GMT的编译步骤呢？
+答：余下的和Linux编译源程序一样。分别下载源文件，设置cmake参数，进行cmake编译。
 下面的结果是只修改了GMT安装目录得到的：
 
-```yaml
+```
 *
 *  GMT Version:               : 6.1.0
 *
@@ -100,13 +100,13 @@ CMake suite maintained and supported by Kitware (kitware.com/cmake).
 
 存在的问题：我指定gshhg路径如下，但是无法找到，尝试`/cygdrive/c/`路径也一样找不到。DCW也是一样的结果。因此在进行cmake时，选择了忽略。
 
-```gams
+```
 set (GSHHG_ROOT C:/Users/yangleir/Documents/GMT/gshhg-gmt-2.3.7/)
 ```
 
 至此安装完毕，除了缺少自动安装的海岸线文件。在安装目录下生成了如下文件，和win不同的时，gmt.exe包含了全部的模块，因此使用时必须前缀gmt。
 
-```angelscript
+```
 yangleir@DESKTOP-FVRFATD ~/local/bin
 $ ls
 gmt.exe                 gmt-config  isogmt        libpostscriptlight-6.dll
@@ -117,20 +117,20 @@ gmt_shell_functions.sh  gmtswitch   libgmt-6.dll
 
 添加路径：编辑
 
-```elixir
+```
 yangleir@DESKTOP-FVRFATD ~
 $ vi .bash_profile
 ```
 
 添加：
 
-```routeros
+```
 export PATH=/home/yangleir/local/bin/:$PATH
 ```
 
 执行：
 
-```elixir
+```
 yangleir@DESKTOP-FVRFATD ~
 $ source .bash_profile
 ```
@@ -214,10 +214,10 @@ if <module-options> is '=' we call exit (0) if module exist and non-zero otherwi
 
 # 使用
 
-gmt 6.1.0 修复一个博客中提到的[bug](https://yangleir.github.io/2020/01/05/map-different-view/)，看看能不能顺利运行？  
+gmt 6.1.0 修复一个博客中提到的[bug](https://yangleir.github.io/2020/01/05/map-different-view/)，看看能不能顺利运行？
 结果如下：
 
-```yaml
+```
 yangleir@DESKTOP-FVRFATD /cygdrive/c/Users/yangleir/Documents/jianguoyun/Documents/GMT/gmt_exs/exs/great_circle
 $ ./a.sh
 Warning! ***HDF5 library version mismatched error***
@@ -278,6 +278,7 @@ Languages:
                Shared C Library: yes
                Static C Library: no
 
+
                         Fortran: no
 
                             C++: yes
@@ -289,6 +290,7 @@ Languages:
              Static C++ Library: no
 
                            Java: no
+
 
 Features:
 ---------
@@ -320,16 +322,16 @@ Parallel Filtered Dataset Writes: no
 
 关于岸线文件找不到的问题，提示如下，版本不识别？
 
-```groovy
+```
 CMake Error at cmake/modules/FindGSHHG.cmake:69 (message):
   Cannot determine GSHHG version:
 ```
 
 # 总结
 
-虽然可以编译，但是还需要改进：  
--找到海岸线  
--匹配唯一的HDF5等库。  
+虽然可以编译，但是还需要改进：
+-找到海岸线
+-匹配唯一的HDF5等库。
 -cygwin的gs库有bug，更换。
 
 不建议使用这种方法进行GMT的开发版安装。

@@ -1,5 +1,4 @@
 ---
-name: Deutsch
 title:
   archive: Archiv
   category: Kategorie
@@ -25,6 +24,7 @@ post:
   modified: Geändert am
   edit: Diesen Beitrag bearbeiten
   in: in
+  more: mehr
   read_more: Weiterlesen
   untitled: Unbenannt
   sticky: Angepinnt
@@ -37,6 +37,7 @@ post:
     license_content: "Alle Artikel in diesem Blog sind unter %s lizenziert, außer es wird anders angegeben."
 footer:
   powered: "Erstellt mit  %s"
+  theme: Design
   total_views: Alle Aufrufe
   total_visitors: Alle Besucher
 counter:
@@ -74,7 +75,6 @@ reward:
   donate: Spenden
   wechatpay: WeChat Bezahlung
   alipay: Alipay
-  paypal: PayPal
   bitcoin: Bitcoin
 follow_me:
   welcome: Welcome to my other publishing channels

@@ -2,11 +2,11 @@
 title: GMT动画案例讲解
 date: 2021-03-19 12:18:43
 updated: 2024-06-10 23:18:25
-slug: GMT-donghua
 permalink: 2021/03/19/GMT-donghua/
 tags:
   - GMT
 ---
+
 GMT的动画功能是版本6之后新增加的，主要是调用`movie`程序，隐藏中间过程，直接制作gif图或者视频。因为偏难，用的人也不多，至今`movie`的使用和反馈都不如其他功能。本文也仅仅以官方提供的两个例子为例，并非小编自己写的代码。自己编程写动画的话，可替代的途径是写`for`循环制图，然后使用`GM`一键制作动画。
 
 > The movie module can generate GMT animation sequences using a single-plot script that is repeated for all frames, with some variation using specific frame variables. The module simplifies (and hides) most of the steps normally needed to set up a full-blown animation job. Instead, the user can focus on composing the main frame plot and let the parallel execution of frames and assembly of images into a movie take place in the background. Individual frames are converted from PostScript plots to lossless, transparent PNG images and optionally assembled into an animation (this last step requires external tools that must be present in your path; see Technical Details below). For opaque PNG images, simply specify a background color via -G.
@@ -17,7 +17,7 @@ GMT提供了12个案例，今天用`地震分布`的例子简单介绍其用法�
 
 GMT动画需要安装`GraphicsMagick`（图片GIF）和`FFmpeg`（视频），下载地址：
 
-> <http://www.graphicsmagick.org/>  
+> <http://www.graphicsmagick.org/>
 > <https://www.ffmpeg.org/>
 
 安装后，确保window系统`path`路径中已经包含上述程序，一般情况下，win和linux都可以自动添加路径，无需再操作。
@@ -28,7 +28,7 @@ GMT动画需要安装`GraphicsMagick`（图片GIF）和`FFmpeg`（视频），�
 
 注意，需要修改主程序中`$# -eq 0`为`$# -eq 1`，或改为任意个非`0`数字。
 
-```bash
+```
 if [ $# -eq 1 ]; then	# Just make master PostScript frame 0
 	opt="-Mps -Fnone"
 else	# Make animated GIF
@@ -44,7 +44,7 @@ fi
 
 下面是例子8的代码，作者是GMT创始人Paul，同样需要注意修改`0`为非`0`。
 
-```routeros
+```
 #!/usr/bin/env bash
 #               GMT ANIMATION 08
 #
@@ -91,24 +91,25 @@ gmt movie main.sh -Sbpre.sh -C6ix6ix100 -Ttimes.txt -Nanim_08 -Gblack -H2 -Lc1 -
 rm -rf main.sh pre.sh
 ```
 
-中间依旧产生许多文件，不需要管。最后得到的结果为：  
+中间依旧产生许多文件，不需要管。最后得到的结果为：
 ![](/images/anim_08.gif)
 
-GIF图
+<center>GIF图</center>
 
-视频：  
-[  
-   
-](/images/anim_08.mp4)
+视频：
+<video id="video" controls preload="none">
+    <source id="mp4" src="/images/anim_08.mp4" type="video/mp4">
+</video>
 
-2013年大于5级的地震发生分布
+<center>2013年大于5级的地震发生分布</center>
 
 ## 加入地形图的视频渲染
 
 Paul还制作了一个更为复杂的动画视频，加入了地形和光照，渲染时间花费约1个小时。
 
-[
+<video id="video" controls preload="none">
+<source id="mp4" src="/images/ani.mp4" type="video/mp4">
+</video>
+<center>Pacific Earthquakes in 2018</center>
 
-](/images/ani.mp4)
-Pacific Earthquakes in 2018
 > The movie took ~1 hour to render on a 24-core MacPro 2013.

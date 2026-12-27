@@ -1,12 +1,12 @@
 ---
-title: Remote Sensing 专刊：卫星测高进展
+title: "Remote Sensing 专刊：卫星测高进展"
 date: 2022-05-25 21:51:32
 updated: 2024-06-10 23:18:25
-slug: spetial-issue
 permalink: 2022/05/25/spetial-issue/
 tags:
   - 卫星测高
 ---
+
 ## 专刊信息
 
 近日，《Remote Sensing》（中科院二区TOP）推出“Advances in Satellite Altimetry”专刊，特邀编辑为希腊克里特理工大学Stelios Mertikas教授、澳大利亚纽卡斯尔大学Xiaoli Deng教授和欧空局地球观测项目主管Jérôme Benveniste博士。

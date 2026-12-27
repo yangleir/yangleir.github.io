@@ -2,7 +2,6 @@
 title: 竖版地图的科学绘制
 date: 2020-01-05 23:08:12
 updated: 2024-06-10 23:18:25
-slug: map-different-view
 permalink: 2020/01/05/map-different-view/
 categories:
   - GMT
@@ -10,10 +9,11 @@ tags:
   - GMT
   - 竖版地图
 ---
+
 ## 地图投影
 
-地图投影的基本原理是球坐标到平面坐标的数学变换，按照变形又分为等面积投影、等角度投影和任意投影,传统地图考虑到人类生存的大陆投影变形最小，而放大了南北极的变形，且一般遵从上北下南的常识（即下图的东西撕开）。  
-![](/images/%E5%88%87.jfif)
+地图投影的基本原理是球坐标到平面坐标的数学变换，按照变形又分为等面积投影、等角度投影和任意投影,传统地图考虑到人类生存的大陆投影变形最小，而放大了南北极的变形，且一般遵从上北下南的常识（即下图的东西撕开）。
+![](/images/切.jfif)
 
 ## 竖地图
 
@@ -21,7 +21,7 @@ tags:
 
 ![](/images/1106south.jpg)
 
-竖版地图，图片来源：郝晓光主页 
+<center>竖版地图，图片来源：郝晓光主页 </center>
 
 经资料查询，其竖版地图的制图法则在于：
 
@@ -37,20 +37,21 @@ GMT是科学绘图领域使用最普遍的开源工具，它调用了另一个�
 
 使用GMT绘制全球地图非常方便，例如仅下面一行命令，就绘制出常见的Robinson projection（罗宾逊投影）地图:
 
-```angelscript
+```
 $ gmt pscoast -Rd -JN5i -Bg30 -Df -A10000 -Glightgray -N1/0.005c -W1/0.01c -png mapnormal
 ```
 
 ![](/images/mapnormal.png)
 
-GMT绘制的Robinson投影全球地图
+<center>GMT绘制的Robinson投影全球地图</center>
+
 > 1963年，阿瑟·h·罗宾逊(Arthur H. Robinson)响应兰德·麦克纳利公司(Rand McNally company)的呼吁，发明了罗宾逊投影。从那时起，该公司就在通用世界地图中使用了这种投影技术。罗宾逊在1974年公布了该计划的建造细节，1988年，国家地理学会(NGS)开始使用罗宾逊投影法绘制通用世界地图，取代了范德格林滕投影法，NGS在1998年放弃了罗宾逊投影，转而使用Winkel tripel投影，因为后者“减少了靠近极地的陆地的变形”。[来源](https://en.wikipedia.org/wiki/Robinson_projection)
 
 ## GMT绘制竖版地图
 
 使用GMT的通用墨卡托全球投影（Transverse Mercator projection）投影，可以仅一行代码实现竖版地图：
 
-```angelscript
+```
 gmt begin TMcontours ps,png
     gmt coast -R0/360/-80/80 -JT160/-50/4i -Glightgray -A10000 -Df -Ba30g30 -X6i -N1/0.005c -W1/0.01c 
 gmt end
@@ -62,7 +63,7 @@ gmt end
 
 ![](/images/TMcontours_3.png)
 
-```angelscript
+```
 gmt begin TMcontours ps,png
 	gmt coast -R0/360/-80/80 -JT330/-40/4i -Glightgray -A10000 -Df -Ba30g30 -N1/0.005c -W1/0.01c
 gmt end
@@ -72,6 +73,6 @@ gmt end
 
 ![](/images/dis_p.webp)
 
-企鹅分布
+<center>企鹅分布</center>
 
 [图片来源](https://www.reddit.com/r/MapPorn/comments/d45pxl/global_distribution_of_penguins)

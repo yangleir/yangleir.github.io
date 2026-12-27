@@ -2,11 +2,11 @@
 title: icesat-2观测海岛礁水深
 date: 2021-03-29 21:57:51
 updated: 2024-06-10 23:18:25
-slug: icesat2-ocean-bath
 permalink: 2021/03/29/icesat2-ocean-bath/
 tags:
   - icesat-2
 ---
+
 去年《Science》发表一篇海洋遥感的文章，报道了ICESAT-2激光测高卫星具有测量海岛礁浅水40米水深的能力。
 
 ## 内容概要
@@ -15,7 +15,7 @@ tags:
 
 ![](/images/icesat2.jpg)
 
-《Science》文章截图
+<center>《Science》文章截图</center>
 
 原文地址：<https://science.sciencemag.org/content/368/6488/224>
 
@@ -29,5 +29,5 @@ tags:
 
 以及:
 
-> [2] PARRISH C E, MAGRUDER L A, NEUENSCHWANDER A L, 等. Validation of ICESat-2 ATLAS Bathymetry and Analysis of ATLAS’s Bathymetric Mapping Performance[J]. Remote Sensing, 2019, 11(14): 1634. DOI:10.3390/rs11141634.  
+> [2] PARRISH C E, MAGRUDER L A, NEUENSCHWANDER A L, 等. Validation of ICESat-2 ATLAS Bathymetry and Analysis of ATLAS’s Bathymetric Mapping Performance[J]. Remote Sensing, 2019, 11(14): 1634. DOI:10.3390/rs11141634.
 > [3] LI Y, GAO H, JASINSKI M F, 等. Deriving High-Resolution Reservoir Bathymetry From ICESat-2 Prototype Photon-Counting Lidar and Landsat Imagery[J]. IEEE Transactions on Geoscience and Remote Sensing, 2019, 57(10): 7883–7893. DOI:10.1109/TGRS.2019.2917012.

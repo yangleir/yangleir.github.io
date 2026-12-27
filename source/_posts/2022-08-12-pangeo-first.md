@@ -2,12 +2,12 @@
 title: 物理海洋大数据云计算入门-Pangeo
 date: 2022-08-12 11:50:24
 updated: 2024-06-10 23:18:25
-slug: pangeo-first
 permalink: 2022/08/12/pangeo-first/
 tags:
   - pangeo
   - llc4320
 ---
+
 ## 背景
 
 > 前面已经提到云计算平台pangeo，很多人了解GEE、航天宏图PIE、AWS(亚马逊)、谷歌云地球科学服务等，但pangeo云还是第一听说。小编查阅网络发现，中文资料为零，说明中国的用户确实较少。然而，pangeo云在美欧已发展多年，相关分析工具和云计算已经较为成熟，在地球科学领域，特别是物理海洋领域已经取得很多研究成果。因为这是不错的小众云计算平台，所以特此介绍。今天先聊pangeo入门。
@@ -20,15 +20,15 @@ pangeo得到了美国NSF EarthCube计划、Anaconda、NASA、NCAR以及一些私
 
 我们先欣赏下传统的数据下载模式，以著名的欧洲Climate Data Store (CDS) 分发ECMWF ERA5资料为例，视频是CDS数据中心的机器人插卡作业模式，如果你申请这里的数据，机器人的机械手臂会把磁带接口插入相关卡槽读取数据，完成后再提供下载服务：
 
-[
-
-](/images/era5.mp4)
-Climate Data Store (CDS) @ECMWF的机器人插卡作业模式
+<video id="video" controls preload="none">
+<source id="mp4" src="/images/era5.mp4" type="video/mp4">
+</video>
+<center>Climate Data Store (CDS) @ECMWF的机器人插卡作业模式</center>
 
 云计算离不开云数据。pangeo将大量数据存储于商业云平台，并购买数据中心附近的计算机算力资源，由这些算力来计算靠近它的云数据，因此数据读相当快。而云计算的计算能力则和费用相关。由于pangeo为免费服务，因此算力不能和超算媲美，但通过结合dask集群，计算能力足够强大。
 
-Pangeo云架构：  
-![](../images/yun.png)
+Pangeo云架构：
+![](/images/yun.png)
 
 ## 注册使用
 
@@ -49,7 +49,7 @@ Pangeo Cloud集群为用户提供不同数量的RAM和CPU，可以在登录时�
 
 几十年来，地球科学领域一直采用“下载模式”分析数据，即科学家从远程FTP服务器下载数据到个人电脑。而Pangeo的理念是将计算带到云数据中，这也就是云计算。Pangeo提供靠近高性能存储的高性能计算集群，目前许多广泛使用的数据集已经存储在这些云上。
 
-如果对分析特定的大型数据集感兴趣，应该首先确定此数据集是否已存储在现有的云端，然后，可以请求访问该特定云数据以执行计算分析。或者，如果您的实验室或小组已经维护了一个数据存储库，也可以考虑在本地计算资源上部署Pangeo环境数据服务器（可能比较费力）。
+如果对分析特定的大型数据集感兴趣，应该首先确定此数据集是否已存储在现有的云端，然后，可以请求访问该特定云数据以执行计算分析。或者，如果您的实验室或小组已经维护了一个数据存储库，也可以考虑在本地计算资源上部署Pangeo环境数据服务器（可能比较费力）。 
 
 使用云数据和云计算无需掌握很多特殊知识，但需要能够熟练使用一下基础工具：
 
@@ -59,7 +59,7 @@ Pangeo Cloud集群为用户提供不同数量的RAM和CPU，可以在登录时�
 
 当前，许多预存数据集目录都位于catalog.pangeo.io。此目录已预先配置，包含海洋、大气、气候和水文等不同类型数据。在大多数情况下，调取云数据很简单：
 
-```isbl
+```
 from intake import open_catalog
 
 cat = open_catalog("https://raw.githubusercontent.com/pangeo-data/pangeo-datastore/master/intake-catalogs/master.yaml")
@@ -70,9 +70,9 @@ list(cat)
 
 > 这些数据集合中包含了CESM全球气候模式、NCAR数据集、CCMP、极地数据、Landsat8数据、CMIP6、卫星测高沿轨和网格数据、MOM6/CESM、MITgcm ECCOv4、LLC4320、ESIP等资料。
 
-此外，还可以利用`fsspec`打开目录之外的数据,例如，要从Google Cloud Storage打开公共文件cmpi6，您可以执行以下操作：
+此外，还可以利用`fsspec`打开目录之外的数据,例如，要从Google Cloud Storage打开公共文件cmpi6，您可以执行以下操作： 
 
-```xl
+```
 import pandas as pd
 import fsspec
 path = 'gs://cmip6/cmip6-zarr-consolidated-stores.csv'
@@ -84,65 +84,65 @@ with fsspec.open(path) as f:
 
 物理海洋数据集是pangeo的重点，通过命令`open_catalog`可以很方便的打开它，该数据集合包含了多种常见的数据，比如卫星高度计的沿轨和网格数据、多种高分模式数据等，还有前面提到的MITgcm LLC4320模式数据。LLC4320数据由于存储巨大，它几乎只能在超级计算机或者Pangeo云端使用。
 
-```isbl
+```
 cat = open_catalog("https://raw.githubusercontent.com/pangeo-data/pangeo-datastore/master/intake-catalogs/ocean.yaml")
 list(cat)
 ```
 
-[‘sea_surface_height’,  
- ‘cesm_mom6_example’,  
- ‘ECCOv4r3’,  
- ‘SOSE’,  
- ‘GODAS’,  
- ‘ECCO_layers’,  
- ‘altimetry’,  
- ‘LLC4320’,  
- ‘GFDL_CM2_6’,  
- ‘CESM_POP’,  
- ‘channel’,  
+\[‘sea_surface_height’,
+ ‘cesm_mom6_example’,
+ ‘ECCOv4r3’,
+ ‘SOSE’,
+ ‘GODAS’,
+ ‘ECCO_layers’,
+ ‘altimetry’,
+ ‘LLC4320’,
+ ‘GFDL_CM2_6’,
+ ‘CESM_POP’,
+ ‘channel’,
  ‘MEOM_NEMO’]
 
-我们先用简单的SSH数据为例，介绍怎么读取、制图、计算和保存。  
+我们先用简单的SSH数据为例，介绍怎么读取、制图、计算和保存。
 读取命令为`to_dask()`，这一步为lazy计算，并未真的计算:
 
-```stata
+```
 ds  = cat["sea_surface_height"].to_dask()
 ds
 ```
 
 SSH数据中包含了sla、adt、流速等信息。
 
-![](../images/pangeo1.png)
+![](/images/pangeo1.png)
 
 看一下sla的数据结构和大小，超过68G：
 
-![](../images/pangeo2.png)
+![](/images/pangeo2.png)
 
 这时候数据已经是常见的xarray格式，通过`isel`选择一个时间：
 
-```routeros
+```
 ds.sla.isel(time=0)
 ```
 
-![](../images/pangeo3.png)
+![](/images/pangeo3.png)
 
 使用xarray的`.plot()`函数进行绘图，这时候数据才真正的调入内存：
 
-```angelscript
+```
 ds.sla.isel(time=0).plot(figsize=(15, 7))
 ```
 
-![](../images/pangeo4.png)
+![](/images/pangeo4.png)
 
-```lsl
+```
 ds.sla.sel(time="1993-01-07",latitude=slice(-60,-20),longitude=slice(0,50)).plot()
 ```
 
-![](../images/pangeo5.png)
+![](/images/pangeo5.png)
 
 使用xarray的`to_netcdf()`保存nc数据格式到本地。通常我们只保存数据计算结果，原始数据和中间数据的保存没有太大意义。
 
-```lsl
+```
 ds.sel(time="1993-01-07",latitude=slice(-60,-20),longitude=slice(0,50)).to_netcdf("ssh.nc")
 ```
 
@@ -150,11 +150,11 @@ ds.sel(time="1993-01-07",latitude=slice(-60,-20),longitude=slice(0,50)).to_netcd
 
 上面仅展示单独数据文件的读取、绘图和保存，数据体积小，无需大数据的相关并行运算。如果数据量较大，比如使用全部的sla数据计算全球海平面变化，则一共需要读取68G的数据，这时候可能需要集群的并行计算配置。pangeo通过融合dask可以实现集群计算。
 
-> Dask 是 Pangeo Cloud 的重要组件，可用于并行化的大型计算。pangeo用户无需太多并行计算知识即可使用它，但由于Dask能够使用许多云计算节点，大型、长时间运行、空闲的集群将会浪费Pangeo有限的云计算资金。因此请谨慎使用此力量！
+> Dask 是 Pangeo Cloud 的重要组件，可用于并行化的大型计算。pangeo用户无需太多并行计算知识即可使用它，但由于Dask能够使用许多云计算节点，大型、长时间运行、空闲的集群将会浪费Pangeo有限的云计算资金。因此请谨慎使用此力量！ 
 
-要使用Dask进行可扩展计算，您需要使用Dask Gateway创建一个集群并连接到它
+要使用Dask进行可扩展计算，您需要使用Dask Gateway创建一个集群并连接到它 
 
-```routeros
+```
 from dask_gateway import GatewayCluster
 from dask.distributed import Client
 cluster = GatewayCluster()
@@ -165,20 +165,20 @@ cluster
 
 完成计算后，您可以显式关闭集群
 
-```pgsql
+```
 cluster.close()
 ```
 
-[
-
-](/images/pangeodask.mp4)
-dask监控界面
+<video id="video" controls preload="none">
+<source id="mp4" src="/images/pangeodask.mp4" type="video/mp4">
+</video>
+<center>dask监控界面</center>
 
 ### 海平面变化时间序列
 
 计算全球海平面变化并不复杂，主要是均值的计算。首先沿着经纬度计算均值，并载入内存：
 
-```ini
+```
 sla_timeseries = ds.sla.mean(dim=('latitude', 'longitude')).load()
 ```
 
@@ -186,7 +186,7 @@ sla_timeseries = ds.sla.mean(dim=('latitude', 'longitude')).load()
 
 绘图：
 
-```less
+```
 sla_timeseries.plot(label='full data')
 sla_timeseries.rolling(time=365, center=True).mean().plot(label='rolling annual mean')
 plt.ylabel('Sea Level Anomaly [m]')
@@ -195,7 +195,7 @@ plt.legend()
 plt.grid()
 ```
 
-![](../images/pangeo6.png)
+![](/images/pangeo6.png)
 
 > 本质上，SSH数据并不算大数据，只是比较大。这里仅展示其工作流程。
 
@@ -203,35 +203,35 @@ plt.grid()
 
 还可以计算纬向SLA变化,即在经度方向计算均值，耗时大约2分钟：
 
-```routeros
+```
 sla_hov = ds.sla.mean(dim='longitude').load()
 fig, ax = plt.subplots(figsize=(12, 4))
 sla_hov.name = 'Sea Level Anomaly [m]'
 sla_hov.transpose().plot(vmax=0.2, ax=ax)
 ```
 
-我们可以看到海平面变化的纬向特征：  
-![](../images/pangeo7.png)
+我们可以看到海平面变化的纬向特征：
+![](/images/pangeo7.png)
 
 ### 空间变化特征
 
 可以通过STD来计算全球海平面变化的空间特征:
 
-```ini
+```
 sla_std = ds.sla.std(dim='time').load()
 sla_std.name = 'Sea Level Variability [m]'
 ax = sla_std.plot(figsize=(20, 12))
 _ = plt.title('Sea Level Variability')
 ```
 
-在流场较强的海域，variability是比较大的，比如西边界流、南极绕极流等：  
-![](../images/pangeo8.png)
+在流场较强的海域，variability是比较大的，比如西边界流、南极绕极流等：
+![](/images/pangeo8.png)
 
 ### KE计算
 
 接下来，以南大洋绕极流为例，计算KE的长时间平均，这里的计算稍微加强一点，但也不复杂：
 
-```maxima
+```
 ds_SO = ds.sel(latitude=slice(-90, -30))
 meanSSH = ds_SO.adt.mean('time')
 meanSSH.load()
@@ -243,21 +243,21 @@ MKE.load()
 
 绘图：
 
-```routeros
+```
 plt.figure(figsize=(16,5))
 np.log10(EKE).plot.contourf(vmin=-3.5, vmax=-0.7, levels=10)
 meanSSH.plot.contour(levels=15, linewidths=0.75)
 ```
 
-![](../images/pangeo9.png)
+![](/images/pangeo9.png)
 
-```routeros
+```
 plt.figure(figsize=(16,5))
 np.log10(MKE).plot.contourf(vmin=-3.5, vmax=-0.7, levels=9)
 meanSSH.plot.contour(levels=15, linewidths=0.5)
 ```
 
-![](../images/pangeo10.png)
+![](/images/pangeo10.png)
 
 ## 小结
 

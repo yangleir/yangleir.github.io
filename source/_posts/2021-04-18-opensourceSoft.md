@@ -2,11 +2,11 @@
 title: 开源程序分享1-OI最优化插值计算SSH模型
 date: 2021-04-18 10:17:19
 updated: 2024-06-10 23:18:25
-slug: opensourceSoft
 permalink: 2021/04/18/opensourceSoft/
 tags:
   - 程序共享
 ---
+
 接下来一段时间（可能是2年左右时间），小编将逐步整理、分享一些`大地测量、海洋测绘、遥感、机器学习、科学绘图、文献管理、论文撰写`方面的开源程序集，这些程序来源于`github`或者学术机构、开发者网站等。
 
 暂定的程序：
@@ -15,7 +15,7 @@ tags:
 - Wafo
 - Pandocs
 - MB
-- Latex
+- Latex 
 - Zotero
 - git
 - Jlab
@@ -64,7 +64,7 @@ tags:
     - mod_inout.py 1.5 kB
     - mod_oi.py 3.2 kB
     - mod_plot.py 7.3 kB
-    - mod_regrid.py 1.6 kB
+    - mod_regrid.py 1.6 kB 
 
 ## 在线测试
 
@@ -74,5 +74,5 @@ tags:
 
 ## 结果
 
-![](/images/ssh2.png)  
+![](/images/ssh2.png)
 ![](/images/SSH.png)

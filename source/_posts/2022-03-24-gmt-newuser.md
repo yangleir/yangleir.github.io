@@ -1,12 +1,12 @@
 ---
-title: 5分钟学会GMT
+title: "5分钟学会GMT"
 date: 2022-03-24 19:50:08
 updated: 2024-06-10 23:18:25
-slug: gmt-newuser
 permalink: 2022/03/24/gmt-newuser/
 tags:
   - gmt
 ---
+
 > 本文面向GMT的初学者或者即将打算学习GMT的新人。
 
 ## GMT简介
@@ -17,7 +17,7 @@ GMT由美国夏威夷大学Paul教授等人开发，至今已有30多年历史�
 
 ![](/images/gmt/gmt.png)
 
-基本每天更新代码的Paul爷爷
+<center>基本每天更新代码的Paul爷爷</center>
 
 下面分Windows和Linux来介绍安装GMT使用。
 
@@ -49,7 +49,7 @@ GMT采用了脚本程序，在window中可以写bat文件进行批量运行。�
 
 下面是`ex01`代码：
 
-```dos
+```
 REM		GMT EXAMPLE 01
 REM
 REM Purpose:	Make two contour maps based on the data in the file osu91a1f_16.nc
@@ -69,23 +69,23 @@ gmt begin ex01
 gmt end show
 ```
 
-上述代码是GMT6风格。大概意思如下：  
+上述代码是GMT6风格。大概意思如下：
 ‘REM’表示注释，`gmt begin` 表示开始，`gmt set`在本例中修改一些绘图默认值，`gmt coast`表示正式的绘图开始，这一行是加海岸线，后面各有不同含义，按顺序执行。
 
 如果上面的例子复杂了，也可以打开`cmd`，运行一行的代码:
 
-```armasm
+```
 gmt pscoast -JM6i -Baf -EGB,IT,FR+gblue+p0.25p,red -EES,PT,GR+gyellow -P > map.ps
 ```
 
-使用gsview打开ps图片  
+使用gsview打开ps图片
 ![](/images/gmt/gmt1.png)
 
-一副GMT绘制的地图
+<center>一副GMT绘制的地图</center>
 
 装换格式使用：
 
-```vim
+```
 gmt psconvert map.ps -A -Tg
 ```
 
@@ -97,7 +97,7 @@ gmt psconvert map.ps -A -Tg
 
 联网情况下，GMT安装只需要几行命令，不要自己编译。
 
-```routeros
+```
 sudo apt-get install gmt gmt-dcw gmt-gshhg
 sudo apt-get install ghostscript
 ```
@@ -112,7 +112,7 @@ Linux下同样采用脚本，把每一行命令写到一个可执行的文本即
 
 在命令窗口输入:
 
-```armasm
+```
 gmt pscoast -JM6i -Baf -EGB,IT,FR+gblue+p0.25p,red -EES,PT,GR+gyellow -P > map.ps
 ```
 
@@ -136,7 +136,7 @@ GMT论坛地址：<https://forum.generic-mapping-tools.org/>
 
 国内有两个千人的群，都比较不错。
 
-GMT QQ群1: 218905582  
+GMT QQ群1: 218905582
 GMT QQ群2: 791856541
 
 ## 中文社区

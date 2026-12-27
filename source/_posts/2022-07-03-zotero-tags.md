@@ -2,11 +2,11 @@
 title: Zotero 为文献打标
 date: 2022-07-03 10:50:20
 updated: 2024-06-10 23:18:25
-slug: zotero-tags
 permalink: 2022/07/03/zotero-tags/
 tags:
   - Zotero
 ---
+
 # Zotero 为文献打标
 
 今天为大家分享一个Zotero使用小窍门，为文献打上可爱的表情。
@@ -52,4 +52,4 @@ tags:
 
 尽管我们可以通过新建不同的`subcollection`来实现初步分类，但当每一个`subcollection`中的文献数据增加后，通过标签还是可以快速找到最爱。
 
-好了，今天的分享就到这了，希望有用。谢谢大家。
+<center><font face="黑体" size="3" color="gold">好了，今天的分享就到这了，希望有用。谢谢大家。</font></center>

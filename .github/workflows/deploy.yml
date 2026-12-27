@@ -7,7 +7,8 @@ on:
   workflow_dispatch:
 
 # Does NOT push to master. Deploys via GitHub Pages Actions artifact.
-# Switch Settings → Pages → Source to "GitHub Actions" when ready to go live.
+# Until Settings → Pages → Source is switched to "GitHub Actions",
+# only the build runs and deployment is skipped.
 permissions:
   contents: read
   pages: write
@@ -20,6 +21,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      deploy: ${{ steps.pages.outputs.deploy }}
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -36,16 +39,32 @@ jobs:
       - name: Generate site
         run: npx hexo generate
 
+      - name: Check GitHub Pages source
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          build_type=$(gh api "repos/${GITHUB_REPOSITORY}/pages" --jq '.build_type')
+          if [ "$build_type" = "workflow" ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::GitHub Pages source is '${build_type}'. Skipping deployment until Pages source is switched to GitHub Actions."
+          fi
+
       - name: Setup Pages
+        if: steps.pages.outputs.deploy == 'true'
         uses: actions/configure-pages@v5
 
       - name: Upload Pages artifact
+        if: steps.pages.outputs.deploy == 'true'
         uses: actions/upload-pages-artifact@v3
         with:
           path: public
 
   deploy:
     needs: build
+    if: needs.build.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
