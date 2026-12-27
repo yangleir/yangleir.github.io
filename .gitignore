@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Hexo build output
+public/
+db.json
+.deploy*/
+.deploy_git/
+
+# Logs & caches
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Editor / OS
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Temporary conversion artifacts
+/tmp/
+.cache/
+*.tmp
