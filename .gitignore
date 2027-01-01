@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Hexo build output and cache
+public/
+db.json
+.deploy*/
+.deploy_git/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+__pycache__/
